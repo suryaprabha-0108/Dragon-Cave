@@ -189,6 +189,7 @@ function drawSleepingDragon() {
   const x = 640;
   const y = 374;
   const breath = Math.sin(performance.now() * 0.0022) * 2.2;
+  const tailCurl = Math.sin(performance.now() * 0.0014) * 3;
 
   ctx.save();
   ctx.translate(x, y);
@@ -208,6 +209,29 @@ function drawSleepingDragon() {
   ctx.quadraticCurveTo(34, -5 - breath, 67, 24);
   ctx.quadraticCurveTo(80, 45, 52, 48);
   ctx.quadraticCurveTo(-12, 52, -75, 39);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#642729";
+  ctx.beginPath();
+  ctx.moveTo(-48, 34);
+  ctx.bezierCurveTo(-78, 38, -104, 25 + tailCurl, -112, 46);
+  ctx.bezierCurveTo(-93, 58, -58, 55, -28, 43);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = "rgba(204, 112, 79, 0.45)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-48, 38);
+  ctx.bezierCurveTo(-74, 44, -94, 34 + tailCurl, -108, 43);
+  ctx.stroke();
+
+  ctx.fillStyle = "#7f3031";
+  ctx.beginPath();
+  ctx.moveTo(-112, 39);
+  ctx.lineTo(-128, 31);
+  ctx.lineTo(-119, 49);
   ctx.closePath();
   ctx.fill();
 
@@ -456,7 +480,9 @@ function drawDragon() {
   ctx.scale(player.facing, 1);
 
   const speed = Math.hypot(player.vx, player.vy);
-  const wingFlap = Math.sin(player.wingPhase) * (5 + Math.min(speed * 0.018, 5));
+  const wingFlap = Math.sin(player.wingPhase) * (7 + Math.min(speed * 0.025, 8));
+  const tailMotion = Math.sin(player.wingPhase * 0.72) * (2 + Math.min(speed * 0.012, 4));
+  const breathMotion = Math.sin(player.wingPhase * 0.58) * 1.2;
   const tilt = Math.max(-0.12, Math.min(0.12, player.vy / player.maxSpeed * 0.28));
   ctx.translate(player.facing === 1 ? 27 : -27, 19);
   ctx.rotate(tilt * player.facing);
@@ -469,6 +495,71 @@ function drawDragon() {
 
   ctx.shadowColor = "#f14b35";
   ctx.shadowBlur = 10 + speed * 0.025;
+
+  ctx.fillStyle = "#71262a";
+  ctx.beginPath();
+  ctx.moveTo(8, 25);
+  ctx.bezierCurveTo(-18, 24 + tailMotion, -30, 43 + tailMotion, -48, 36);
+  ctx.bezierCurveTo(-32, 28 + tailMotion, -16, 30, 4, 17);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = "#bd5841";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(6, 23);
+  ctx.bezierCurveTo(-16, 27 + tailMotion, -29, 39 + tailMotion, -43, 36);
+  ctx.stroke();
+
+  ctx.fillStyle = "#8d332d";
+  ctx.beginPath();
+  ctx.moveTo(-46, 34);
+  ctx.lineTo(-57, 26 + tailMotion);
+  ctx.lineTo(-51, 40);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(12, 15);
+  ctx.rotate(-0.32 - wingFlap * 0.012);
+  ctx.fillStyle = "#3e1c31";
+  ctx.beginPath();
+  ctx.moveTo(0, 2);
+  ctx.lineTo(-5, -34 - wingFlap);
+  ctx.lineTo(8, -25);
+  ctx.lineTo(18, -46 - wingFlap);
+  ctx.lineTo(27, -22);
+  ctx.lineTo(42, -31 - wingFlap * 0.5);
+  ctx.quadraticCurveTo(44, 4, 8, 13);
+  ctx.closePath();
+  ctx.fill();
+
+  const wingGradient = ctx.createLinearGradient(-2, -38, 35, 8);
+  wingGradient.addColorStop(0, "#9d493d");
+  wingGradient.addColorStop(0.5, "#6d2f3a");
+  wingGradient.addColorStop(1, "#35172b");
+  ctx.fillStyle = wingGradient;
+  ctx.beginPath();
+  ctx.moveTo(2, 2);
+  ctx.lineTo(-3, -27 - wingFlap);
+  ctx.lineTo(11, -21);
+  ctx.lineTo(18, -38 - wingFlap);
+  ctx.lineTo(27, -17);
+  ctx.lineTo(38, -24 - wingFlap * 0.35);
+  ctx.quadraticCurveTo(37, 1, 5, 10);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = "#c26a4e";
+  ctx.lineWidth = 1.5;
+  [[2, 1, 11, -21], [5, 4, 18, -38], [8, 7, 27, -17], [10, 9, 38, -24]]
+    .forEach(([x1, y1, x2, y2]) => {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    });
+  ctx.restore();
 
   ctx.fillStyle = "#63221f";
   ctx.beginPath();
@@ -498,6 +589,20 @@ function drawDragon() {
   ctx.quadraticCurveTo(-1, 33, -2, 19);
   ctx.closePath();
   ctx.fill();
+
+  ctx.fillStyle = "rgba(240, 148, 92, 0.22)";
+  ctx.beginPath();
+  ctx.ellipse(23, 22, 14 + breathMotion * 0.4, 9 + breathMotion * 0.25, -0.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = "rgba(255, 190, 126, 0.18)";
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 3; i += 1) {
+    ctx.beginPath();
+    ctx.moveTo(8 + i * 7, 27);
+    ctx.quadraticCurveTo(10 + i * 7, 22 + breathMotion, 17 + i * 6, 17);
+    ctx.stroke();
+  }
 
   ctx.fillStyle = "#cf573b";
   ctx.beginPath();
@@ -551,6 +656,11 @@ function drawDragon() {
   ctx.fillStyle = "#3b1112";
   ctx.beginPath();
   ctx.arc(49, 13, 1, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "rgba(210, 225, 218, 0.22)";
+  ctx.beginPath();
+  ctx.arc(57, 18 + breathMotion, 2.5 + Math.abs(breathMotion) * 0.3, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.strokeStyle = "rgba(255, 178, 106, 0.55)";
