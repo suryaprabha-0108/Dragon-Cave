@@ -831,7 +831,7 @@ function drawRock(rock) {
 }
 
 function drawExit() {
-  if (selectedLevel !== 1) return;
+  if (selectedLevel !== 1 && selectedLevel !== 3) return;
   const ready = crystals.length === 0;
   const pulse = 1 + Math.sin(performance.now() * 0.004) * 0.08;
 
@@ -1556,13 +1556,12 @@ function update(deltaSeconds) {
       scoreElement.textContent = score;
       playCollectSound();
       updateMissionText();
-      if (selectedLevel !== 1 && score >= levelObjective && !levelCompleted) completeLevel();
       return false;
     }
     return true;
   });
 
-  if (crystals.length === 0 && selectedLevel !== 1) {
+  if (crystals.length === 0 && selectedLevel !== 1 && selectedLevel !== 3) {
     crystals = createLevelCrystals();
   }
   updateMissionText();
@@ -1668,9 +1667,21 @@ function loop(time) {
 }
 
 function updateMissionText() {
-  if (selectedLevel === 1) {
-    const required = levels[0].crystals;
-    if (caveDragon.chasing) {
+  if (selectedLevel === 1 || selectedLevel === 3) {
+    const required = levels[selectedLevel - 1].crystals;
+    if (selectedLevel === 3 && crystals.length > 0) {
+      if (caveDragon.attacking) {
+        missionText.textContent = `BOSS ATTACK - ${collectedCrystals}/${required} crystals`;
+      } else if (caveDragon.chasing) {
+        missionText.textContent = `BOSS CHASE - ${collectedCrystals}/${required} crystals`;
+      } else if (caveDragon.warning) {
+        missionText.textContent = `WARNING - Collect crystals ${collectedCrystals}/${required}`;
+      } else {
+        missionText.textContent = `Mission: Collect crystals ${collectedCrystals}/${required}`;
+      }
+    } else if (selectedLevel === 3 && crystals.length === 0) {
+      missionText.textContent = "Forest exit revealed - Reach the glowing portal";
+    } else if (caveDragon.chasing) {
       missionText.textContent = "DANGER: Dragon is chasing!";
     } else if (caveDragon.warning) {
       missionText.textContent = "WARNING: Dragon is approaching!";
@@ -1693,7 +1704,7 @@ function updateMissionText() {
 }
 
 function checkLevelExit() {
-  if (selectedLevel !== 1 || levelCompleted || crystals.length !== 0) return;
+  if ((selectedLevel !== 1 && selectedLevel !== 3) || levelCompleted || crystals.length !== 0) return;
 
   const playerCenterX = player.x + player.width / 2;
   const playerCenterY = player.y + player.height / 2;
