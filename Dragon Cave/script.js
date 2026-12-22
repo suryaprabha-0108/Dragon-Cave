@@ -13,6 +13,17 @@ let score = 0;
 let health = 3;
 let running = false;
 let lastTime = 0;
+let rockContactCooldown = 0;
+
+const ambientMotes = [
+  { x: 118, y: 155, radius: 1.2, phase: 0.2 },
+  { x: 206, y: 386, radius: 1.5, phase: 1.4 },
+  { x: 332, y: 118, radius: 1.1, phase: 2.7 },
+  { x: 470, y: 328, radius: 1.4, phase: 0.8 },
+  { x: 592, y: 182, radius: 1.1, phase: 3.2 },
+  { x: 704, y: 402, radius: 1.6, phase: 2.0 },
+  { x: 745, y: 92, radius: 1.2, phase: 4.1 }
+];
 
 function randomPoint(margin = 40) {
   return {
@@ -35,50 +46,130 @@ function resetGame() {
     { ...randomPoint(60), radius: 22 },
     { ...randomPoint(60), radius: 26 }
   ];
+  rockContactCooldown = 0;
 }
 
 function drawCave() {
   const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  gradient.addColorStop(0, "#171321");
-  gradient.addColorStop(0.55, "#292136");
-  gradient.addColorStop(1, "#151019");
+  gradient.addColorStop(0, "#0e0b14");
+  gradient.addColorStop(0.48, "#21172a");
+  gradient.addColorStop(1, "#100c12");
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  ctx.fillStyle = "rgba(5, 4, 8, 0.75)";
+  const cavernGlow = ctx.createRadialGradient(400, 265, 20, 400, 265, 330);
+  cavernGlow.addColorStop(0, "rgba(117, 77, 132, 0.22)");
+  cavernGlow.addColorStop(0.55, "rgba(69, 43, 82, 0.08)");
+  cavernGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = cavernGlow;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = "rgba(4, 3, 7, 0.9)";
   ctx.beginPath();
   ctx.moveTo(0, 0);
-  ctx.lineTo(0, 110);
-  ctx.lineTo(90, 65);
-  ctx.lineTo(170, 118);
-  ctx.lineTo(260, 52);
-  ctx.lineTo(350, 100);
-  ctx.lineTo(460, 42);
-  ctx.lineTo(575, 112);
-  ctx.lineTo(680, 48);
-  ctx.lineTo(800, 100);
+  ctx.lineTo(0, 132);
+  ctx.lineTo(48, 72);
+  ctx.lineTo(92, 118);
+  ctx.lineTo(145, 62);
+  ctx.lineTo(205, 132);
+  ctx.lineTo(272, 54);
+  ctx.lineTo(338, 116);
+  ctx.lineTo(405, 48);
+  ctx.lineTo(470, 128);
+  ctx.lineTo(532, 58);
+  ctx.lineTo(600, 122);
+  ctx.lineTo(675, 52);
+  ctx.lineTo(735, 112);
+  ctx.lineTo(800, 68);
   ctx.lineTo(800, 0);
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = "#0b090e";
-  ctx.fillRect(0, 0, canvas.width, 18);
-  ctx.fillRect(0, canvas.height - 18, canvas.width, 18);
+  ctx.fillStyle = "#09070c";
+  ctx.beginPath();
+  ctx.moveTo(0, 500);
+  ctx.lineTo(0, 446);
+  ctx.lineTo(65, 468);
+  ctx.lineTo(125, 432);
+  ctx.lineTo(198, 474);
+  ctx.lineTo(274, 436);
+  ctx.lineTo(355, 478);
+  ctx.lineTo(444, 430);
+  ctx.lineTo(532, 470);
+  ctx.lineTo(620, 438);
+  ctx.lineTo(706, 476);
+  ctx.lineTo(800, 444);
+  ctx.lineTo(800, 500);
+  ctx.closePath();
+  ctx.fill();
 
-  ctx.fillStyle = "rgba(226, 174, 92, 0.08)";
-  for (let x = 30; x < canvas.width; x += 90) {
+  const stalactites = [
+    [38, 84, 18], [94, 66, 28], [180, 104, 21], [252, 72, 34],
+    [365, 82, 24], [438, 64, 38], [548, 92, 20], [632, 74, 31],
+    [710, 88, 22], [770, 62, 29]
+  ];
+  stalactites.forEach(([x, tipY, width]) => {
+    ctx.fillStyle = "#17121e";
     ctx.beginPath();
-    ctx.arc(x, canvas.height - 10, 20 + (x % 35), Math.PI, 0);
+    ctx.moveTo(x - width, 0);
+    ctx.lineTo(x + width, 0);
+    ctx.lineTo(x, tipY);
+    ctx.closePath();
     ctx.fill();
+    ctx.strokeStyle = "rgba(137, 108, 151, 0.25)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  });
+
+  ctx.fillStyle = "rgba(221, 177, 93, 0.055)";
+  for (let x = 20; x < canvas.width; x += 82) {
+    ctx.beginPath();
+    ctx.arc(x, 493, 28 + (x % 31), Math.PI, 0);
+    ctx.fill();
+  }
+
+  const time = performance.now() * 0.001;
+  ambientMotes.forEach((mote) => {
+    const y = mote.y + Math.sin(time + mote.phase) * 5;
+    ctx.fillStyle = "rgba(194, 164, 220, 0.42)";
+    ctx.shadowColor = "#b98fd2";
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(mote.x, y, mote.radius, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.shadowBlur = 0;
+
+  ctx.strokeStyle = "rgba(139, 112, 153, 0.08)";
+  ctx.lineWidth = 2;
+  for (let x = 20; x < canvas.width; x += 80) {
+    ctx.beginPath();
+    ctx.moveTo(x, 430);
+    ctx.lineTo(x + 18, 398);
+    ctx.lineTo(x + 7, 363);
+    ctx.stroke();
   }
 }
 
 function drawCrystal(crystal) {
   ctx.save();
   ctx.translate(crystal.x, crystal.y);
-  ctx.shadowColor = "#7cecff";
-  ctx.shadowBlur = 16;
-  ctx.fillStyle = "#78d8ee";
+  const pulse = 14 + Math.sin(performance.now() * 0.004 + crystal.x) * 3;
+  ctx.shadowColor = "#65edff";
+  ctx.shadowBlur = pulse;
+
+  ctx.fillStyle = "rgba(90, 218, 241, 0.16)";
+  ctx.beginPath();
+  ctx.arc(0, 0, crystal.size * 1.9, 0, Math.PI * 2);
+  ctx.fill();
+
+  const crystalGradient = ctx.createLinearGradient(-8, -12, 8, 14);
+  crystalGradient.addColorStop(0, "#d1fbff");
+  crystalGradient.addColorStop(0.38, "#78ddec");
+  crystalGradient.addColorStop(1, "#387b9a");
+  ctx.fillStyle = crystalGradient;
+  ctx.strokeStyle = "#baf8ff";
+  ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(0, -crystal.size);
   ctx.lineTo(crystal.size * 0.7, 0);
@@ -86,13 +177,37 @@ function drawCrystal(crystal) {
   ctx.lineTo(-crystal.size * 0.7, 0);
   ctx.closePath();
   ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+  ctx.beginPath();
+  ctx.moveTo(-1, -crystal.size + 3);
+  ctx.lineTo(crystal.size * 0.25, -1);
+  ctx.lineTo(-1, crystal.size * 0.3);
+  ctx.closePath();
+  ctx.fill();
   ctx.restore();
 }
 
 function drawRock(rock) {
-  ctx.fillStyle = "#55505a";
-  ctx.strokeStyle = "#777180";
-  ctx.lineWidth = 3;
+  ctx.save();
+  ctx.shadowColor = "rgba(0, 0, 0, 0.8)";
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = 8;
+  const rockGradient = ctx.createRadialGradient(
+    rock.x - rock.radius * 0.35,
+    rock.y - rock.radius * 0.4,
+    2,
+    rock.x,
+    rock.y,
+    rock.radius
+  );
+  rockGradient.addColorStop(0, "#777181");
+  rockGradient.addColorStop(0.45, "#514b58");
+  rockGradient.addColorStop(1, "#29252f");
+  ctx.fillStyle = rockGradient;
+  ctx.strokeStyle = "#918796";
+  ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(rock.x - rock.radius, rock.y + rock.radius * 0.4);
   ctx.lineTo(rock.x - rock.radius * 0.5, rock.y - rock.radius);
@@ -101,6 +216,15 @@ function drawRock(rock) {
   ctx.lineTo(rock.x + rock.radius * 0.4, rock.y + rock.radius);
   ctx.closePath();
   ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.strokeStyle = "rgba(177, 168, 184, 0.22)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(rock.x - rock.radius * 0.45, rock.y - rock.radius * 0.72);
+  ctx.lineTo(rock.x, rock.y - rock.radius * 0.15);
+  ctx.lineTo(rock.x + rock.radius * 0.38, rock.y - rock.radius * 0.48);
   ctx.stroke();
 }
 
@@ -153,6 +277,8 @@ function overlaps(a, b) {
 }
 
 function update() {
+  if (rockContactCooldown > 0) rockContactCooldown -= 1;
+
   if (keys.has("w") || keys.has("arrowup")) player.y -= player.speed;
   if (keys.has("s") || keys.has("arrowdown")) player.y += player.speed;
   if (keys.has("a") || keys.has("arrowleft")) player.x -= player.speed;
@@ -183,9 +309,10 @@ function update() {
   rocks.forEach((rock) => {
     const dx = player.x + player.width / 2 - rock.x;
     const dy = player.y + player.height / 2 - rock.y;
-    if (Math.hypot(dx, dy) < rock.radius + 20) {
+    if (rockContactCooldown === 0 && Math.hypot(dx, dy) < rock.radius + 20) {
       health -= 1;
       healthElement.textContent = Math.max(0, health);
+      rockContactCooldown = 90;
       player.x = 80;
       player.y = canvas.height / 2 - player.height / 2;
       rock.x = randomPoint(60).x;

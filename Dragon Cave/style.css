@@ -14,8 +14,22 @@ body {
   place-items: center;
   color: #f9dda6;
   background:
-    radial-gradient(circle at 50% 20%, rgba(93, 51, 97, 0.28), transparent 32rem),
-    linear-gradient(145deg, #100c18 0%, #17101f 55%, #09070d 100%);
+    radial-gradient(ellipse at 50% 8%, rgba(104, 69, 126, 0.38), transparent 35rem),
+    radial-gradient(circle at 12% 85%, rgba(87, 48, 92, 0.16), transparent 18rem),
+    linear-gradient(145deg, #08070d 0%, #171020 48%, #09070d 100%);
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.19;
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.32) 0 1px, transparent 1.5px),
+    radial-gradient(circle, rgba(185, 149, 210, 0.28) 0 1px, transparent 1.5px);
+  background-size: 38px 38px, 61px 61px;
+  background-position: 0 0, 19px 27px;
 }
 
 .game-shell {
@@ -33,7 +47,11 @@ h1 {
   margin: 0;
   font-size: clamp(2rem, 6vw, 3.5rem);
   letter-spacing: 0.08em;
-  text-shadow: 0 3px 16px #d95a37, 0 0 4px #f8cf79;
+  background: linear-gradient(180deg, #fff1b7 10%, #d99a5a 58%, #8b442f 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 10px rgba(217, 91, 55, 0.58));
 }
 
 .stats {
@@ -51,9 +69,13 @@ h1 {
 .cave-frame {
   position: relative;
   overflow: hidden;
-  border: 4px solid #60452d;
-  border-radius: 12px;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65), inset 0 0 30px #000;
+  border: 3px solid #7a5a3d;
+  border-radius: 14px;
+  background: #100d16;
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.82),
+    0 0 38px rgba(109, 76, 126, 0.15),
+    inset 0 0 38px rgba(0, 0, 0, 0.95);
 }
 
 canvas {
@@ -70,8 +92,10 @@ canvas {
   place-content: center;
   justify-items: center;
   text-align: center;
-  background: rgba(9, 7, 13, 0.72);
-  backdrop-filter: blur(3px);
+  background:
+    radial-gradient(circle at 50% 45%, rgba(91, 54, 104, 0.42), transparent 19rem),
+    rgba(7, 6, 11, 0.76);
+  backdrop-filter: blur(4px);
 }
 
 .overlay.hidden {
@@ -81,6 +105,7 @@ canvas {
 .overlay h2 {
   margin: 0 0 8px;
   font-size: clamp(1.8rem, 5vw, 3rem);
+  text-shadow: 0 4px 18px #231128, 0 0 10px #bf7044;
 }
 
 .overlay p {
@@ -91,13 +116,15 @@ canvas {
 
 button {
   cursor: pointer;
-  border: 2px solid #c99055;
+  border: 2px solid #dda96c;
   border-radius: 999px;
   padding: 12px 24px;
   color: #fff1c4;
-  background: linear-gradient(#a4422f, #69251f);
+  background: linear-gradient(180deg, #b64d37, #71271f);
   font: bold 1rem Georgia, "Times New Roman", serif;
-  box-shadow: 0 6px 20px rgba(215, 92, 48, 0.35);
+  box-shadow:
+    0 7px 22px rgba(215, 92, 48, 0.38),
+    inset 0 1px 0 rgba(255, 226, 170, 0.35);
   transition: transform 120ms ease, filter 120ms ease;
 }
 
