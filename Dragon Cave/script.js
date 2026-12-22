@@ -36,6 +36,8 @@ let movingForestTrees = [];
 let forestTraps = [];
 let lavaPools = [];
 let fireTraps = [];
+let lavaPlatforms = [];
+let fallingRocks = [];
 let score = 0;
 let health = 3;
 let running = false;
@@ -297,6 +299,19 @@ function resetGame() {
         { x: 180, y: 365, width: 72, height: 34, phase: 0.4 },
         { x: 420, y: 385, width: 74, height: 34, phase: 1.7 },
         { x: 700, y: 345, width: 68, height: 32, phase: 2.8 }
+      ]
+    : [];
+  lavaPlatforms = selectedLevel === 4
+    ? [
+        { axis: "x", baseX: 355, baseY: 330, range: 55, speed: 0.55, width: 96, height: 18, phase: 0.3 },
+        { axis: "y", baseX: 610, baseY: 230, range: 42, speed: 0.48, width: 88, height: 18, phase: 1.2 }
+      ]
+    : [];
+  fallingRocks = selectedLevel === 4
+    ? [
+        { x: 265, phase: 0.0, radius: 17 },
+        { x: 490, phase: 1.4, radius: 20 },
+        { x: 685, phase: 2.7, radius: 16 }
       ]
     : [];
   rockContactCooldown = 0;
@@ -1015,6 +1030,87 @@ function drawLavaPools() {
   });
 }
 
+function getLavaPlatformPosition(platform) {
+  const time = performance.now() * 0.001;
+  const offset = Math.sin(time * platform.speed + platform.phase) * platform.range;
+  return platform.axis === "y"
+    ? { x: platform.baseX, y: platform.baseY + offset }
+    : { x: platform.baseX + offset, y: platform.baseY };
+}
+
+function drawLavaPlatforms() {
+  if (selectedLevel !== 4) return;
+  lavaPlatforms.forEach((platform) => {
+    const position = getLavaPlatformPosition(platform);
+    ctx.save();
+    ctx.translate(position.x, position.y);
+    ctx.shadowColor = "#ff8a38";
+    ctx.shadowBlur = 12;
+    const stone = ctx.createLinearGradient(0, 0, 0, platform.height);
+    stone.addColorStop(0, "#9b5b3d");
+    stone.addColorStop(0.45, "#4d342d");
+    stone.addColorStop(1, "#261b1a");
+    ctx.fillStyle = stone;
+    ctx.strokeStyle = "#c47a50";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-platform.width / 2, -platform.height / 2, platform.width, platform.height, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#ff9b35";
+    ctx.fillRect(-platform.width * 0.34, platform.height * 0.22, platform.width * 0.68, 3);
+    ctx.restore();
+  });
+}
+
+function drawFallingRocks() {
+  if (selectedLevel !== 4) return;
+  const time = performance.now() * 0.001;
+  fallingRocks.forEach((rock) => {
+    const cycle = (time * 0.52 + rock.phase) % 3.2;
+    const progress = Math.min(1, cycle / 2.1);
+    const rockY = 70 + progress * 350;
+    const impact = cycle > 2.1;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(255, 111, 50, 0.32)";
+    ctx.beginPath();
+    ctx.ellipse(rock.x, 430, 24 + progress * 4, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.setLineDash([5, 7]);
+    ctx.strokeStyle = impact ? "rgba(255, 210, 104, 0.15)" : "rgba(255, 92, 48, 0.55)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(rock.x, 72);
+    ctx.lineTo(rock.x, 430);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (!impact) {
+      ctx.translate(rock.x, rockY);
+      ctx.rotate(progress * 2);
+      ctx.fillStyle = "#5b504d";
+      ctx.strokeStyle = "#9f7662";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-rock.radius, rock.radius * 0.35);
+      ctx.lineTo(-rock.radius * 0.55, -rock.radius);
+      ctx.lineTo(rock.radius * 0.55, -rock.radius * 0.72);
+      ctx.lineTo(rock.radius, rock.radius * 0.35);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = "rgba(255, 173, 72, 0.5)";
+      ctx.beginPath();
+      ctx.arc(rock.x, 430, 15 + (cycle - 2.1) * 12, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  });
+}
+
 function drawFireTraps() {
   if (selectedLevel !== 4) return;
   fireTraps.forEach((trap) => {
@@ -1431,6 +1527,46 @@ function resolveMovingObstacleCollisions(previousX, previousY) {
   });
 }
 
+function resolveFallingAndPlatformHazards(previousX, previousY) {
+  if (selectedLevel !== 4) return;
+
+  lavaPlatforms.forEach((platform) => {
+    const position = getLavaPlatformPosition(platform);
+    if (
+      player.x + player.width > position.x - platform.width / 2 &&
+      player.x < position.x + platform.width / 2 &&
+      player.y + player.height > position.y - platform.height / 2 &&
+      player.y + player.height < position.y + platform.height
+    ) {
+      player.y = position.y - platform.height / 2 - player.height;
+      const platformVelocity = Math.cos(performance.now() * 0.001 * platform.speed + platform.phase) * platform.range * platform.speed;
+      player.x += platformVelocity * 0.012;
+    }
+  });
+
+  const time = performance.now() * 0.001;
+  fallingRocks.forEach((rock) => {
+    const cycle = (time * 0.52 + rock.phase) % 3.2;
+    if (cycle <= 2.1) {
+      const progress = Math.min(1, cycle / 2.1);
+      const rockY = 70 + progress * 350;
+      const dx = player.x + player.width / 2 - rock.x;
+      const dy = player.y + player.height / 2 - rockY;
+      if (Math.hypot(dx, dy) < rock.radius + 18 && rockContactCooldown === 0) {
+        health -= 1;
+        healthElement.textContent = Math.max(0, health);
+        playDamageSound();
+        rockContactCooldown = 115;
+        player.x = previousX;
+        player.y = previousY;
+        player.vx = dx >= 0 ? 220 : -220;
+        player.vy = dy >= 0 ? 180 : -180;
+        if (health <= 0) endGame();
+      }
+    }
+  });
+}
+
 function resolveLavaHazards(previousX, previousY) {
   if (selectedLevel !== 4) return;
   const playerBox = {
@@ -1696,6 +1832,7 @@ function update(deltaSeconds) {
   resolveMovingObstacleCollisions(previousX, previousY);
   resolveForestHazards(previousX, previousY);
   resolveLavaHazards(previousX, previousY);
+  resolveFallingAndPlatformHazards(previousX, previousY);
   resolveDragonCollision(previousX, previousY);
 
   crystals = crystals.filter((crystal) => {
@@ -1803,6 +1940,8 @@ function draw() {
   drawExit();
   drawLavaPools();
   drawFireTraps();
+  drawLavaPlatforms();
+  drawFallingRocks();
   drawFixedObstacles();
   drawMovingObstacles();
   drawMovingForestTrees();
