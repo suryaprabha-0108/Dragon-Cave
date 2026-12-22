@@ -27,6 +27,13 @@ let running = false;
 let lastTime = 0;
 let rockContactCooldown = 0;
 
+const fixedObstacles = [
+  { type: "boulder", x: 270, y: 185, radius: 34 },
+  { type: "boulder", x: 480, y: 285, radius: 28 },
+  { type: "spikes", x: 210, y: 388, width: 86, height: 34 },
+  { type: "spikes", x: 510, y: 105, width: 76, height: 30 }
+];
+
 const ambientMotes = [
   { x: 118, y: 155, radius: 1.2, phase: 0.2 },
   { x: 206, y: 386, radius: 1.5, phase: 1.4 },
@@ -328,6 +335,76 @@ function drawRock(rock) {
   ctx.stroke();
 }
 
+function drawFixedObstacles() {
+  fixedObstacles.forEach((obstacle) => {
+    if (obstacle.type === "boulder") {
+      ctx.save();
+      ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+      ctx.shadowBlur = 14;
+      ctx.shadowOffsetY = 8;
+
+      const gradient = ctx.createRadialGradient(
+        obstacle.x - obstacle.radius * 0.4,
+        obstacle.y - obstacle.radius * 0.45,
+        3,
+        obstacle.x,
+        obstacle.y,
+        obstacle.radius
+      );
+      gradient.addColorStop(0, "#81798a");
+      gradient.addColorStop(0.5, "#514c58");
+      gradient.addColorStop(1, "#29252f");
+
+      ctx.fillStyle = gradient;
+      ctx.strokeStyle = "#9b929f";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(obstacle.x - obstacle.radius * 0.75, obstacle.y + obstacle.radius * 0.55);
+      ctx.lineTo(obstacle.x - obstacle.radius * 0.9, obstacle.y - obstacle.radius * 0.15);
+      ctx.lineTo(obstacle.x - obstacle.radius * 0.42, obstacle.y - obstacle.radius);
+      ctx.lineTo(obstacle.x + obstacle.radius * 0.28, obstacle.y - obstacle.radius * 0.82);
+      ctx.lineTo(obstacle.x + obstacle.radius, obstacle.y - obstacle.radius * 0.12);
+      ctx.lineTo(obstacle.x + obstacle.radius * 0.72, obstacle.y + obstacle.radius * 0.68);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(204, 194, 207, 0.24)";
+      ctx.beginPath();
+      ctx.moveTo(obstacle.x - obstacle.radius * 0.38, obstacle.y - obstacle.radius * 0.72);
+      ctx.lineTo(obstacle.x - obstacle.radius * 0.05, obstacle.y - obstacle.radius * 0.12);
+      ctx.lineTo(obstacle.x + obstacle.radius * 0.48, obstacle.y - obstacle.radius * 0.5);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    ctx.save();
+    ctx.shadowColor = "#9c5f4c";
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = "#7a3f35";
+    ctx.strokeStyle = "#b66a54";
+    ctx.lineWidth = 1.5;
+
+    const count = Math.max(3, Math.floor(obstacle.width / 18));
+    const spikeWidth = obstacle.width / count;
+    for (let i = 0; i < count; i += 1) {
+      const left = obstacle.x + i * spikeWidth;
+      ctx.beginPath();
+      ctx.moveTo(left, obstacle.y + obstacle.height);
+      ctx.lineTo(left + spikeWidth * 0.5, obstacle.y);
+      ctx.lineTo(left + spikeWidth, obstacle.y + obstacle.height);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = "rgba(203, 108, 76, 0.18)";
+    ctx.fillRect(obstacle.x - 4, obstacle.y + obstacle.height - 4, obstacle.width + 8, 8);
+    ctx.restore();
+  });
+}
+
 function drawDragon() {
   ctx.save();
   ctx.translate(player.x, player.y);
@@ -401,6 +478,49 @@ function overlaps(a, b) {
     a.y + a.height > b.y;
 }
 
+function resolveFixedObstacles(previousX, previousY) {
+  for (const obstacle of fixedObstacles) {
+    if (obstacle.type === "boulder") {
+      const closestX = Math.max(obstacle.x - obstacle.radius, Math.min(player.x + player.width / 2, obstacle.x + obstacle.radius));
+      const closestY = Math.max(obstacle.y - obstacle.radius, Math.min(player.y + player.height / 2, obstacle.y + obstacle.radius));
+      const dx = player.x + player.width / 2 - closestX;
+      const dy = player.y + player.height / 2 - closestY;
+      if (dx * dx + dy * dy < 18 * 18) {
+        player.x = previousX;
+        player.y = previousY;
+        player.vx *= -0.18;
+        player.vy *= -0.18;
+        return;
+      }
+    } else {
+      const playerBox = {
+        x: player.x + 7,
+        y: player.y + 7,
+        width: player.width - 14,
+        height: player.height - 14
+      };
+      if (
+        playerBox.x < obstacle.x + obstacle.width &&
+        playerBox.x + playerBox.width > obstacle.x &&
+        playerBox.y < obstacle.y + obstacle.height &&
+        playerBox.y + playerBox.height > obstacle.y
+      ) {
+        player.x = previousX;
+        player.y = previousY;
+        player.vx *= -0.18;
+        player.vy *= -0.18;
+        if (rockContactCooldown === 0) {
+          health -= 1;
+          healthElement.textContent = Math.max(0, health);
+          rockContactCooldown = 90;
+          if (health <= 0) endGame();
+        }
+        return;
+      }
+    }
+  }
+}
+
 function update(deltaSeconds) {
   if (rockContactCooldown > 0) rockContactCooldown -= 1;
 
@@ -434,11 +554,14 @@ function update(deltaSeconds) {
   if (horizontal !== 0) player.facing = horizontal < 0 ? -1 : 1;
 
   player.wingPhase += (speed * 0.055 + 3) * deltaSeconds;
+  const previousX = player.x;
+  const previousY = player.y;
   player.x += player.vx * deltaSeconds;
   player.y += player.vy * deltaSeconds;
 
   player.x = Math.max(0, Math.min(canvas.width - player.width, player.x));
   player.y = Math.max(18, Math.min(canvas.height - player.height - 18, player.y));
+  resolveFixedObstacles(previousX, previousY);
 
   crystals = crystals.filter((crystal) => {
     const hit = {
@@ -481,6 +604,7 @@ function update(deltaSeconds) {
 function draw() {
   drawCave();
   drawSleepingDragon();
+  drawFixedObstacles();
   crystals.forEach(drawCrystal);
   rocks.forEach(drawRock);
   drawDragon();
