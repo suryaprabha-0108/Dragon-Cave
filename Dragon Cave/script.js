@@ -157,6 +157,20 @@ function createLevelCrystals() {
       { x: 510, y: 435, size: 14, hidden: true }
     ];
   }
+  if (selectedLevel === 3) {
+    return [
+      { x: 125, y: 135, size: 14 },
+      { x: 235, y: 220, size: 14 },
+      { x: 330, y: 115, size: 14 },
+      { x: 420, y: 260, size: 14 },
+      { x: 515, y: 150, size: 14 },
+      { x: 615, y: 225, size: 14 },
+      { x: 710, y: 125, size: 14 },
+      { x: 680, y: 390, size: 14 },
+      { x: 470, y: 420, size: 14 },
+      { x: 175, y: 430, size: 14 }
+    ];
+  }
   return Array.from({ length: count }, () => ({ ...randomPoint(30), size: 13 }));
 }
 
@@ -184,6 +198,15 @@ function resetGame() {
       { type: "spikes", x: 610, y: 355, width: 104, height: 38 },
       { type: "spikes", x: 455, y: 455, width: 82, height: 32 }
     ];
+  } else if (selectedLevel === 3) {
+    fixedObstacles = [
+      { type: "boulder", x: 250, y: 175, radius: 32 },
+      { type: "boulder", x: 420, y: 330, radius: 38 },
+      { type: "boulder", x: 610, y: 170, radius: 34 },
+      { type: "spikes", x: 155, y: 330, width: 96, height: 36 },
+      { type: "spikes", x: 530, y: 105, width: 88, height: 34 },
+      { type: "spikes", x: 360, y: 455, width: 112, height: 34 }
+    ];
   } else {
     fixedObstacles = [
       { type: "boulder", x: 270, y: 185, radius: 34 },
@@ -202,7 +225,13 @@ function resetGame() {
         { type: "saw", axis: "y", baseX: 520, baseY: 310, range: 64, speed: 0.82, radius: 17, phase: 1.4 },
         { type: "boulder", axis: "x", baseX: 410, baseY: 385, range: 92, speed: 0.68, radius: 24, phase: 2.1 }
       ]
-    : [];
+    : selectedLevel === 3
+      ? [
+          { type: "saw", axis: "x", baseX: 270, baseY: 275, range: 88, speed: 1.18, radius: 16, phase: 0.4 },
+          { type: "boulder", axis: "y", baseX: 510, baseY: 250, range: 70, speed: 0.92, radius: 22, phase: 1.8 },
+          { type: "saw", axis: "x", baseX: 580, baseY: 420, range: 82, speed: 1.28, radius: 15, phase: 2.6 }
+        ]
+      : [];
   rockContactCooldown = 0;
   caveDragon.x = caveDragon.homeX;
   caveDragon.y = caveDragon.homeY;
@@ -278,7 +307,12 @@ function stopMusic() {
 
 function drawCave() {
   const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  if (selectedLevel === 2) {
+  if (selectedLevel === 3) {
+    gradient.addColorStop(0, "#050c0a");
+    gradient.addColorStop(0.18, "#0c1a13");
+    gradient.addColorStop(0.58, "#183124");
+    gradient.addColorStop(1, "#07100c");
+  } else if (selectedLevel === 2) {
     gradient.addColorStop(0, "#071216");
     gradient.addColorStop(0.18, "#10252a");
     gradient.addColorStop(0.58, "#17343a");
@@ -299,6 +333,44 @@ function drawCave() {
   cavernGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
   ctx.fillStyle = cavernGlow;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  if (selectedLevel === 3) {
+    ctx.save();
+    const trunks = [
+      [30, 390, 36], [105, 330, 28], [180, 410, 42], [330, 280, 30],
+      [455, 360, 38], [555, 310, 31], [655, 390, 44], [760, 330, 34]
+    ];
+    trunks.forEach(([x, heightTop, width]) => {
+      const trunkGradient = ctx.createLinearGradient(x - width, 0, x + width, 0);
+      trunkGradient.addColorStop(0, "#071009");
+      trunkGradient.addColorStop(0.5, "#18301f");
+      trunkGradient.addColorStop(1, "#050a07");
+      ctx.fillStyle = trunkGradient;
+      ctx.beginPath();
+      ctx.moveTo(x - width * 0.45, canvas.height);
+      ctx.quadraticCurveTo(x - width * 0.7, heightTop + 80, x - width * 0.28, heightTop);
+      ctx.quadraticCurveTo(x, heightTop - 20, x + width * 0.32, heightTop);
+      ctx.quadraticCurveTo(x + width * 0.68, heightTop + 90, x + width * 0.44, canvas.height);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "rgba(94, 130, 91, 0.18)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x - 4, canvas.height);
+      ctx.quadraticCurveTo(x + 12, heightTop + 180, x - 2, heightTop);
+      ctx.stroke();
+    });
+
+    ctx.strokeStyle = "rgba(55, 111, 71, 0.44)";
+    ctx.lineWidth = 3;
+    for (let x = 60; x < canvas.width; x += 130) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.bezierCurveTo(x - 30, 55, x + 20, 95, x - 12, 150);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 
   ctx.fillStyle = "#050407";
   ctx.beginPath();
@@ -764,7 +836,7 @@ function getMovingObstaclePosition(obstacle, time = performance.now() * 0.001) {
 }
 
 function drawMovingObstacles() {
-  if (selectedLevel !== 2) return;
+  if (selectedLevel !== 2 && selectedLevel !== 3) return;
   movingObstacles.forEach((obstacle) => {
     const position = getMovingObstaclePosition(obstacle);
     ctx.save();
@@ -1084,7 +1156,7 @@ function resolveFixedObstacles(previousX, previousY) {
 }
 
 function resolveMovingObstacleCollisions(previousX, previousY) {
-  if (selectedLevel !== 2) return;
+  if (selectedLevel !== 2 && selectedLevel !== 3) return;
 
   movingObstacles.forEach((obstacle) => {
     const position = getMovingObstaclePosition(obstacle);
@@ -1153,7 +1225,7 @@ function resolveDragonCollision(previousX, previousY) {
 }
 
 function updateCaveDragon(deltaSeconds) {
-  if (selectedLevel < 1 || selectedLevel > 2) {
+  if (selectedLevel < 1 || selectedLevel > 3) {
     caveDragon.x = caveDragon.homeX;
     caveDragon.y = caveDragon.homeY;
     caveDragon.chasing = false;
@@ -1176,20 +1248,27 @@ function updateCaveDragon(deltaSeconds) {
   const dy = playerCenterY - dragonCenterY;
   const distance = Math.hypot(dx, dy);
 
-  const levelChaseRange = selectedLevel === 2 ? 210 : caveDragon.chaseDistance;
+  const levelChaseRange =
+    selectedLevel === 3 ? 230 :
+    selectedLevel === 2 ? 210 :
+    caveDragon.chaseDistance;
   caveDragon.chasing =
     collectedCrystals > 0 &&
     distance < levelChaseRange;
   caveDragon.warning =
     collectedCrystals > 0 &&
     distance >= levelChaseRange &&
-    distance < (selectedLevel === 2 ? 280 : caveDragon.wakeDistance);
+    distance < (
+      selectedLevel === 3 ? 310 :
+      selectedLevel === 2 ? 280 :
+      caveDragon.wakeDistance
+    );
 
   if (caveDragon.chasing) {
     const length = Math.max(distance, 1);
     const chaseSpeed = distance < 110
-      ? (selectedLevel === 1 ? 42 : 50)
-      : (selectedLevel === 1 ? 68 : 82);
+      ? (selectedLevel === 3 ? 58 : selectedLevel === 1 ? 42 : 50)
+      : (selectedLevel === 3 ? 96 : selectedLevel === 1 ? 68 : 82);
     caveDragon.vx += (dx / length * chaseSpeed - caveDragon.vx) * Math.min(1, deltaSeconds * 2.8);
     caveDragon.vy += (dy / length * chaseSpeed - caveDragon.vy) * Math.min(1, deltaSeconds * 2.8);
     caveDragon.facing = dx < 0 ? 1 : -1;
