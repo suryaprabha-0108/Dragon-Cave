@@ -56,7 +56,11 @@ const caveDragon = {
   chasing: false,
   warning: false,
   attackTimer: 0,
-  attacking: false
+  attacking: false,
+  bossMode: false,
+  attackCooldown: 0,
+  attackPhase: 0,
+  breathTimer: 0
 };
 const escapeTrails = [];
 let musicEnabled = true;
@@ -258,6 +262,10 @@ function resetGame() {
   caveDragon.attacking = false;
   caveDragon.warning = false;
   caveDragon.attackTimer = 0;
+  caveDragon.bossMode = selectedLevel === 3;
+  caveDragon.attackCooldown = 0;
+  caveDragon.attackPhase = 0;
+  caveDragon.breathTimer = 0;
   escapeTrails.length = 0;
   updateMissionText();
 }
@@ -492,6 +500,44 @@ function drawSleepingDragon() {
 
   ctx.save();
   ctx.translate(x, y);
+  if (selectedLevel === 3) ctx.scale(1.18, 1.18);
+
+  if (selectedLevel === 3 && caveDragon.chasing) {
+    ctx.save();
+    ctx.strokeStyle = caveDragon.attackCooldown < 50 ? "rgba(255, 214, 92, 0.85)" : "rgba(255, 87, 61, 0.42)";
+    ctx.lineWidth = caveDragon.attackCooldown < 50 ? 5 : 3;
+    ctx.setLineDash(caveDragon.attackCooldown < 50 ? [8, 6] : []);
+    ctx.beginPath();
+    ctx.arc(0, 2, 118 + Math.sin(performance.now() * 0.01) * 8, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  if (caveDragon.bossMode && caveDragon.attacking) {
+    ctx.save();
+    const flameTime = performance.now() * 0.012;
+    const direction = caveDragon.facing === -1 ? 1 : -1;
+    ctx.scale(direction, 1);
+    ctx.translate(70, 18);
+    ctx.globalCompositeOperation = "screen";
+    ctx.shadowColor = "#ff4d24";
+    ctx.shadowBlur = 28;
+    ctx.fillStyle = "rgba(255, 87, 31, 0.78)";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(58, -34 - Math.sin(flameTime) * 12, 118, -18, 146, 8);
+    ctx.bezierCurveTo(106, 38 + Math.sin(flameTime) * 10, 48, 34, 0, 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "rgba(255, 214, 92, 0.92)";
+    ctx.beginPath();
+    ctx.moveTo(4, 3);
+    ctx.bezierCurveTo(48, -16, 82, -6, 108, 7);
+    ctx.bezierCurveTo(76, 20, 38, 22, 4, 9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
 
   if (caveDragon.warning) {
     ctx.save();
@@ -1316,10 +1362,10 @@ function resolveForestHazards(previousX, previousY) {
 
 function resolveDragonCollision(previousX, previousY) {
   const dragonHitbox = {
-    x: caveDragon.x - 130,
-    y: caveDragon.y - 42,
-    width: 260,
-    height: 150
+    x: caveDragon.x - (selectedLevel === 3 ? 145 : 130),
+    y: caveDragon.y - (selectedLevel === 3 ? 58 : 42),
+    width: selectedLevel === 3 ? 290 : 260,
+    height: selectedLevel === 3 ? 170 : 150
   };
   const playerHitbox = {
     x: player.x + 8,
@@ -1338,11 +1384,12 @@ function resolveDragonCollision(previousX, previousY) {
     health -= 1;
     healthElement.textContent = Math.max(0, health);
     playDamageSound();
-    rockContactCooldown = 120;
+    rockContactCooldown = selectedLevel === 3 ? 150 : 120;
     caveDragon.attacking = true;
     caveDragon.attackTimer = 45;
-    player.vx = (player.x + player.width / 2 < caveDragon.x ? -1 : 1) * 280;
-    player.vy = (player.y + player.height / 2 < caveDragon.y ? -1 : 1) * 220;
+    const bossKnockback = selectedLevel === 3 ? 360 : 280;
+    player.vx = (player.x + player.width / 2 < caveDragon.x ? -1 : 1) * bossKnockback;
+    player.vy = (player.y + player.height / 2 < caveDragon.y ? -1 : 1) * (selectedLevel === 3 ? 280 : 220);
     for (let i = 0; i < 16; i += 1) {
       escapeTrails.push({
         x: player.x + player.width / 2,
@@ -1374,6 +1421,10 @@ function updateCaveDragon(deltaSeconds) {
     caveDragon.attackTimer -= 1;
   } else {
     caveDragon.attacking = false;
+  }
+
+  if (caveDragon.attackCooldown > 0) {
+    caveDragon.attackCooldown -= 1;
   }
 
   const playerCenterX = player.x + player.width / 2;
@@ -1408,6 +1459,14 @@ function updateCaveDragon(deltaSeconds) {
     caveDragon.vx += (dx / length * chaseSpeed - caveDragon.vx) * Math.min(1, deltaSeconds * 2.8);
     caveDragon.vy += (dy / length * chaseSpeed - caveDragon.vy) * Math.min(1, deltaSeconds * 2.8);
     caveDragon.facing = dx < 0 ? 1 : -1;
+
+    if (selectedLevel === 3 && distance < 155 && caveDragon.attackCooldown <= 0) {
+      caveDragon.attacking = true;
+      caveDragon.attackTimer = 54;
+      caveDragon.attackCooldown = 180;
+      caveDragon.attackPhase = (caveDragon.attackPhase + 1) % 2;
+      playTone(75, 0.42, "sawtooth", 0.08);
+    }
   } else {
     const homeDx = caveDragon.homeX - caveDragon.x;
     const homeDy = caveDragon.homeY - caveDragon.y;
@@ -1621,7 +1680,15 @@ function updateMissionText() {
       missionText.textContent = "Exit revealed: Reach the glowing portal";
     }
   } else {
-    missionText.textContent = `Level ${selectedLevel}: ${score}/${levelObjective} points`;
+    if (selectedLevel === 3 && caveDragon.attacking) {
+      missionText.textContent = "BOSS ATTACK - ESCAPE NOW!";
+    } else if (selectedLevel === 3 && caveDragon.chasing) {
+      missionText.textContent = "BOSS CHASE - Keep moving!";
+    } else if (selectedLevel === 3 && caveDragon.warning) {
+      missionText.textContent = "WARNING - Dragon Boss awakening";
+    } else {
+      missionText.textContent = `Level ${selectedLevel}: ${score}/${levelObjective} points`;
+    }
   }
 }
 
