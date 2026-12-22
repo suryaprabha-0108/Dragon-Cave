@@ -66,6 +66,12 @@ h1 {
   color: #ffe7a3;
 }
 
+.mission-text {
+  color: #b9ddbb;
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+}
+
 .icon-button {
   min-width: 38px;
   padding: 7px 10px;

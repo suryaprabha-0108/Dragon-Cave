@@ -4,6 +4,7 @@ const startScreen = document.getElementById("startScreen");
 const startButton = document.getElementById("startButton");
 const scoreElement = document.getElementById("score");
 const healthElement = document.getElementById("health");
+const missionText = document.getElementById("missionText");
 const mainMenu = document.getElementById("mainMenu");
 const levelsMenu = document.getElementById("levelsMenu");
 const settingsMenu = document.getElementById("settingsMenu");
@@ -36,6 +37,8 @@ let paused = false;
 let selectedLevel = 1;
 let levelObjective = 30;
 let levelCompleted = false;
+let collectedCrystals = 0;
+const levelExit = { x: 742, y: 54, width: 46, height: 74 };
 let musicEnabled = true;
 let musicVolume = 0.35;
 let effectsVolume = 0.55;
@@ -106,6 +109,7 @@ function resetGame() {
   player.facing = 1;
   player.wingPhase = 0;
   score = 0;
+  collectedCrystals = 0;
   levelObjective = levels[selectedLevel - 1].objective;
   levelCompleted = false;
   health = levels[selectedLevel - 1].health;
@@ -117,6 +121,7 @@ function resetGame() {
     radius: 21 + (index % 4) * 3
   }));
   rockContactCooldown = 0;
+  updateMissionText();
 }
 
 function ensureAudio() {
@@ -526,6 +531,51 @@ function drawRock(rock) {
   ctx.stroke();
 }
 
+function drawExit() {
+  if (selectedLevel !== 1) return;
+  const ready = crystals.length === 0;
+  const pulse = 1 + Math.sin(performance.now() * 0.004) * 0.08;
+
+  ctx.save();
+  ctx.translate(levelExit.x + levelExit.width / 2, levelExit.y + levelExit.height / 2);
+  ctx.scale(pulse, pulse);
+  ctx.shadowColor = ready ? "#85e7a1" : "#b88c54";
+  ctx.shadowBlur = ready ? 24 : 10;
+
+  ctx.fillStyle = "rgba(7, 8, 12, 0.92)";
+  ctx.beginPath();
+  ctx.moveTo(-20, 34);
+  ctx.quadraticCurveTo(-22, -28, 0, -38);
+  ctx.quadraticCurveTo(22, -28, 20, 34);
+  ctx.closePath();
+  ctx.fill();
+
+  const portal = ctx.createRadialGradient(0, 0, 4, 0, 0, 32);
+  portal.addColorStop(0, ready ? "#dffff0" : "#7a6248");
+  portal.addColorStop(0.35, ready ? "#65c995" : "#4c4338");
+  portal.addColorStop(1, ready ? "rgba(28, 92, 67, 0.2)" : "rgba(24, 20, 17, 0.2)");
+  ctx.fillStyle = portal;
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 13, 29, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = ready ? "#9af5bb" : "#a99068";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-20, 34);
+  ctx.quadraticCurveTo(-22, -28, 0, -38);
+  ctx.quadraticCurveTo(22, -28, 20, 34);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.save();
+  ctx.fillStyle = ready ? "#a9efbd" : "#d1bd94";
+  ctx.font = "bold 11px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText(ready ? "EXIT" : "LOCKED", levelExit.x + levelExit.width / 2, levelExit.y - 8);
+  ctx.restore();
+}
+
 function drawFixedObstacles() {
   fixedObstacles.forEach((obstacle) => {
     if (obstacle.type === "boulder") {
@@ -879,17 +929,21 @@ function update(deltaSeconds) {
     };
     if (overlaps(player, hit)) {
       score += 10;
+      collectedCrystals += 1;
       scoreElement.textContent = score;
       playCollectSound();
-      if (score >= levelObjective && !levelCompleted) completeLevel();
+      updateMissionText();
+      if (selectedLevel !== 1 && score >= levelObjective && !levelCompleted) completeLevel();
       return false;
     }
     return true;
   });
 
-  if (crystals.length === 0) {
+  if (crystals.length === 0 && selectedLevel !== 1) {
     crystals = createLevelCrystals();
   }
+  updateMissionText();
+  checkLevelExit();
 
   rocks.forEach((rock) => {
     const dx = player.x + player.width / 2 - rock.x;
@@ -914,6 +968,7 @@ function update(deltaSeconds) {
 function draw() {
   drawCave();
   drawSleepingDragon();
+  drawExit();
   drawFixedObstacles();
   crystals.forEach(drawCrystal);
   rocks.forEach(drawRock);
@@ -934,6 +989,32 @@ function loop(time) {
     lastTime = time;
   }
   if (running) requestAnimationFrame(loop);
+}
+
+function updateMissionText() {
+  if (selectedLevel === 1) {
+    const required = levels[0].crystals;
+    missionText.textContent = crystals.length > 0
+      ? `Mission: Collect crystals ${collectedCrystals}/${required}`
+      : "Mission: Reach the glowing cave exit";
+  } else {
+    missionText.textContent = `Level ${selectedLevel}: ${score}/${levelObjective} points`;
+  }
+}
+
+function checkLevelExit() {
+  if (selectedLevel !== 1 || levelCompleted || crystals.length !== 0) return;
+
+  const playerCenterX = player.x + player.width / 2;
+  const playerCenterY = player.y + player.height / 2;
+  if (
+    playerCenterX > levelExit.x &&
+    playerCenterX < levelExit.x + levelExit.width &&
+    playerCenterY > levelExit.y &&
+    playerCenterY < levelExit.y + levelExit.height
+  ) {
+    completeLevel();
+  }
 }
 
 function completeLevel() {
