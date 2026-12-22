@@ -6,7 +6,19 @@ const scoreElement = document.getElementById("score");
 const healthElement = document.getElementById("health");
 
 const keys = new Set();
-const player = { x: 80, y: 220, width: 54, height: 38, speed: 4 };
+const player = {
+  x: 80,
+  y: 220,
+  width: 54,
+  height: 38,
+  vx: 0,
+  vy: 0,
+  acceleration: 1250,
+  maxSpeed: 210,
+  friction: 8,
+  facing: 1,
+  wingPhase: 0
+};
 let crystals = [];
 let rocks = [];
 let score = 0;
@@ -35,6 +47,10 @@ function randomPoint(margin = 40) {
 function resetGame() {
   player.x = 80;
   player.y = canvas.height / 2 - player.height / 2;
+  player.vx = 0;
+  player.vy = 0;
+  player.facing = 1;
+  player.wingPhase = 0;
   score = 0;
   health = 3;
   scoreElement.textContent = "0";
@@ -231,10 +247,35 @@ function drawRock(rock) {
 function drawDragon() {
   ctx.save();
   ctx.translate(player.x, player.y);
-  ctx.shadowColor = "#f14b35";
-  ctx.shadowBlur = 10;
+  ctx.scale(player.facing, 1);
 
-  ctx.fillStyle = "#b63f32";
+  const speed = Math.hypot(player.vx, player.vy);
+  const wingFlap = Math.sin(player.wingPhase) * 5;
+  const tilt = Math.max(-0.12, Math.min(0.12, player.vy / player.maxSpeed * 0.28));
+  ctx.translate(player.facing === 1 ? 27 : -27, 19);
+  ctx.rotate(tilt * player.facing);
+  ctx.translate(player.facing === 1 ? -27 : 27, -19);
+
+  ctx.shadowColor = "#f14b35";
+  ctx.shadowBlur = 10 + speed * 0.025;
+
+  ctx.fillStyle = "#7b2a27";
+  ctx.beginPath();
+  ctx.moveTo(12, 23);
+  ctx.quadraticCurveTo(-8, 34 + wingFlap, -18, 18);
+  ctx.quadraticCurveTo(-3, 16, 14, 20);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#c84c35";
+  ctx.beginPath();
+  ctx.moveTo(6, 18);
+  ctx.quadraticCurveTo(-8, 3 - wingFlap, 17, 7);
+  ctx.quadraticCurveTo(10, 13, 17, 19);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#a93a2f";
   ctx.beginPath();
   ctx.ellipse(22, 20, 25, 17, 0, 0, Math.PI * 2);
   ctx.fill();
@@ -276,13 +317,41 @@ function overlaps(a, b) {
     a.y + a.height > b.y;
 }
 
-function update() {
+function update(deltaSeconds) {
   if (rockContactCooldown > 0) rockContactCooldown -= 1;
 
-  if (keys.has("w") || keys.has("arrowup")) player.y -= player.speed;
-  if (keys.has("s") || keys.has("arrowdown")) player.y += player.speed;
-  if (keys.has("a") || keys.has("arrowleft")) player.x -= player.speed;
-  if (keys.has("d") || keys.has("arrowright")) player.x += player.speed;
+  let horizontal = 0;
+  let vertical = 0;
+  if (keys.has("a") || keys.has("arrowleft")) horizontal -= 1;
+  if (keys.has("d") || keys.has("arrowright")) horizontal += 1;
+  if (keys.has("w") || keys.has("arrowup")) vertical -= 1;
+  if (keys.has("s") || keys.has("arrowdown")) vertical += 1;
+
+  if (horizontal !== 0 || vertical !== 0) {
+    const length = Math.hypot(horizontal, vertical);
+    horizontal /= length;
+    vertical /= length;
+  }
+
+  player.vx += horizontal * player.acceleration * deltaSeconds;
+  player.vy += vertical * player.acceleration * deltaSeconds;
+
+  if (horizontal === 0) player.vx *= Math.exp(-player.friction * deltaSeconds);
+  if (vertical === 0) player.vy *= Math.exp(-player.friction * deltaSeconds);
+
+  const speed = Math.hypot(player.vx, player.vy);
+  if (speed > player.maxSpeed) {
+    player.vx = player.vx / speed * player.maxSpeed;
+    player.vy = player.vy / speed * player.maxSpeed;
+  }
+
+  if (Math.abs(player.vx) < 0.5 && horizontal === 0) player.vx = 0;
+  if (Math.abs(player.vy) < 0.5 && vertical === 0) player.vy = 0;
+  if (horizontal !== 0) player.facing = horizontal < 0 ? -1 : 1;
+
+  player.wingPhase += (speed * 0.055 + 3) * deltaSeconds;
+  player.x += player.vx * deltaSeconds;
+  player.y += player.vy * deltaSeconds;
 
   player.x = Math.max(0, Math.min(canvas.width - player.width, player.x));
   player.y = Math.max(18, Math.min(canvas.height - player.height - 18, player.y));
@@ -315,6 +384,8 @@ function update() {
       rockContactCooldown = 90;
       player.x = 80;
       player.y = canvas.height / 2 - player.height / 2;
+      player.vx = 0;
+      player.vy = 0;
       rock.x = randomPoint(60).x;
       rock.y = randomPoint(60).y;
 
@@ -333,8 +404,9 @@ function draw() {
 function loop(time) {
   if (!running) return;
   const elapsed = time - lastTime;
-  if (elapsed > 12) {
-    update();
+  if (elapsed >= 8) {
+    const deltaSeconds = Math.min((elapsed || 16) / 1000, 0.05);
+    update(deltaSeconds);
     draw();
     lastTime = time;
   }
