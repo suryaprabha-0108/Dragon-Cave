@@ -39,6 +39,18 @@ let levelObjective = 30;
 let levelCompleted = false;
 let collectedCrystals = 0;
 const levelExit = { x: 742, y: 54, width: 46, height: 74 };
+const caveDragon = {
+  x: 640,
+  y: 374,
+  homeX: 640,
+  homeY: 374,
+  vx: 0,
+  vy: 0,
+  facing: -1,
+  chaseDistance: 260,
+  wakeDistance: 220,
+  chasing: false
+};
 let musicEnabled = true;
 let musicVolume = 0.35;
 let effectsVolume = 0.55;
@@ -121,6 +133,12 @@ function resetGame() {
     radius: 21 + (index % 4) * 3
   }));
   rockContactCooldown = 0;
+  caveDragon.x = caveDragon.homeX;
+  caveDragon.y = caveDragon.homeY;
+  caveDragon.vx = 0;
+  caveDragon.vy = 0;
+  caveDragon.facing = -1;
+  caveDragon.chasing = false;
   updateMissionText();
 }
 
@@ -296,14 +314,22 @@ function drawCave() {
 }
 
 function drawSleepingDragon() {
-  const x = 640;
-  const y = 374;
+  const x = caveDragon.x;
+  const y = caveDragon.y;
   const breath = Math.sin(performance.now() * 0.0021) * 2.8;
   const tailCurl = Math.sin(performance.now() * 0.0013) * 4;
   const wingLift = Math.sin(performance.now() * 0.0015) * 1.4;
 
   ctx.save();
   ctx.translate(x, y);
+
+  if (caveDragon.chasing) {
+    ctx.strokeStyle = "rgba(255, 87, 61, 0.38)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 118 + Math.sin(performance.now() * 0.006) * 5, 0, Math.PI * 2);
+    ctx.stroke();
+  }
 
   ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
   ctx.beginPath();
@@ -434,6 +460,15 @@ function drawSleepingDragon() {
   ctx.ellipse(61, 13 - breath, 9, 4, 0, 0, Math.PI);
   ctx.fill();
 
+  if (caveDragon.chasing) {
+    ctx.fillStyle = "#ff8a55";
+    ctx.shadowColor = "#ff5a35";
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.ellipse(61, 13 - breath, 5, 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   ctx.strokeStyle = "#f1bb72";
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -441,13 +476,15 @@ function drawSleepingDragon() {
   ctx.quadraticCurveTo(76, 27, 81, 21);
   ctx.stroke();
 
-  ctx.strokeStyle = "rgba(194, 222, 226, 0.75)";
-  ctx.lineWidth = 1.5;
-  ctx.fillStyle = "rgba(194, 222, 226, 0.7)";
-  ctx.font = "bold 15px Georgia";
-  ctx.fillText("Z", 87, -22 - breath);
-  ctx.font = "bold 11px Georgia";
-  ctx.fillText("z", 101, -33 - breath);
+  if (!caveDragon.chasing) {
+    ctx.strokeStyle = "rgba(194, 222, 226, 0.75)";
+    ctx.lineWidth = 1.5;
+    ctx.fillStyle = "rgba(194, 222, 226, 0.7)";
+    ctx.font = "bold 15px Georgia";
+    ctx.fillText("Z", 87, -22 - breath);
+    ctx.font = "bold 11px Georgia";
+    ctx.fillText("z", 101, -33 - breath);
+  }
 
   ctx.restore();
 }
@@ -535,6 +572,19 @@ function drawExit() {
   if (selectedLevel !== 1) return;
   const ready = crystals.length === 0;
   const pulse = 1 + Math.sin(performance.now() * 0.004) * 0.08;
+
+  if (ready) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(118, 232, 163, 0.42)";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([10, 10]);
+    ctx.lineDashOffset = -performance.now() * 0.02;
+    ctx.beginPath();
+    ctx.moveTo(player.x + player.width / 2, player.y + player.height / 2);
+    ctx.quadraticCurveTo(720, 250, levelExit.x + levelExit.width / 2, levelExit.y + levelExit.height / 2);
+    ctx.stroke();
+    ctx.restore();
+  }
 
   ctx.save();
   ctx.translate(levelExit.x + levelExit.width / 2, levelExit.y + levelExit.height / 2);
@@ -850,7 +900,12 @@ function resolveFixedObstacles(previousX, previousY) {
 }
 
 function resolveDragonCollision(previousX, previousY) {
-  const dragonHitbox = { x: 492, y: 330, width: 230, height: 118 };
+  const dragonHitbox = {
+    x: caveDragon.x - 130,
+    y: caveDragon.y - 42,
+    width: 260,
+    height: 150
+  };
   const playerHitbox = {
     x: player.x + 8,
     y: player.y + 8,
@@ -875,6 +930,45 @@ function resolveDragonCollision(previousX, previousY) {
     player.vy = -player.vy * 0.45;
     if (health <= 0) endGame();
   }
+}
+
+function updateCaveDragon(deltaSeconds) {
+  if (selectedLevel !== 1) {
+    caveDragon.x = caveDragon.homeX;
+    caveDragon.y = caveDragon.homeY;
+    caveDragon.chasing = false;
+    return;
+  }
+
+  const playerCenterX = player.x + player.width / 2;
+  const playerCenterY = player.y + player.height / 2;
+  const dragonCenterX = caveDragon.x;
+  const dragonCenterY = caveDragon.y;
+  const dx = playerCenterX - dragonCenterX;
+  const dy = playerCenterY - dragonCenterY;
+  const distance = Math.hypot(dx, dy);
+
+  caveDragon.chasing =
+    collectedCrystals > 0 &&
+    distance < caveDragon.chaseDistance;
+
+  if (caveDragon.chasing) {
+    const length = Math.max(distance, 1);
+    const chaseSpeed = distance < 110 ? 58 : 92;
+    caveDragon.vx += (dx / length * chaseSpeed - caveDragon.vx) * Math.min(1, deltaSeconds * 2.8);
+    caveDragon.vy += (dy / length * chaseSpeed - caveDragon.vy) * Math.min(1, deltaSeconds * 2.8);
+    caveDragon.facing = dx < 0 ? 1 : -1;
+  } else {
+    const homeDx = caveDragon.homeX - caveDragon.x;
+    const homeDy = caveDragon.homeY - caveDragon.y;
+    caveDragon.vx += homeDx * deltaSeconds * 1.2;
+    caveDragon.vy += homeDy * deltaSeconds * 1.2;
+    caveDragon.vx *= Math.exp(-3 * deltaSeconds);
+    caveDragon.vy *= Math.exp(-3 * deltaSeconds);
+  }
+
+  caveDragon.x = Math.max(510, Math.min(720, caveDragon.x + caveDragon.vx * deltaSeconds));
+  caveDragon.y = Math.max(300, Math.min(430, caveDragon.y + caveDragon.vy * deltaSeconds));
 }
 
 function update(deltaSeconds) {
@@ -917,6 +1011,7 @@ function update(deltaSeconds) {
 
   player.x = Math.max(0, Math.min(canvas.width - player.width, player.x));
   player.y = Math.max(18, Math.min(canvas.height - player.height - 18, player.y));
+  updateCaveDragon(deltaSeconds);
   resolveFixedObstacles(previousX, previousY);
   resolveDragonCollision(previousX, previousY);
 
@@ -994,9 +1089,13 @@ function loop(time) {
 function updateMissionText() {
   if (selectedLevel === 1) {
     const required = levels[0].crystals;
-    missionText.textContent = crystals.length > 0
-      ? `Mission: Collect crystals ${collectedCrystals}/${required}`
-      : "Mission: Reach the glowing cave exit";
+    if (caveDragon.chasing) {
+      missionText.textContent = "DANGER: Dragon is chasing!";
+    } else if (crystals.length > 0) {
+      missionText.textContent = `Mission: Collect crystals ${collectedCrystals}/${required}`;
+    } else {
+      missionText.textContent = "Exit revealed: Reach the glowing portal";
+    }
   } else {
     missionText.textContent = `Level ${selectedLevel}: ${score}/${levelObjective} points`;
   }
@@ -1038,8 +1137,8 @@ function completeLevel() {
 function endGame() {
   running = false;
   startScreen.classList.remove("hidden");
-  startScreen.querySelector("h2").textContent = "The cave wins!";
-  startScreen.querySelector("p").textContent = `Final score: ${score}`;
+  startScreen.querySelector("h2").textContent = "Game Over";
+  startScreen.querySelector("p").textContent = `The dragon caught you - Score: ${score}`;
   startButton.textContent = "Try Again";
 }
 
