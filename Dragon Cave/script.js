@@ -73,7 +73,7 @@ const levels = [
 
 const savedProgress = JSON.parse(localStorage.getItem("dragonCaveProgress") || '{"unlocked":1,"completed":[]}');
 
-const fixedObstacles = [
+let fixedObstacles = [
   { type: "boulder", x: 270, y: 185, radius: 34 },
   { type: "boulder", x: 480, y: 285, radius: 28 },
   { type: "spikes", x: 210, y: 388, width: 86, height: 34 },
@@ -115,6 +115,18 @@ function createLevelCrystals() {
       { x: 505, y: 215, size: 13 }
     ];
   }
+  if (selectedLevel === 2) {
+    return [
+      { x: 115, y: 170, size: 14 },
+      { x: 220, y: 105, size: 14 },
+      { x: 340, y: 175, size: 14 },
+      { x: 430, y: 105, size: 14 },
+      { x: 560, y: 155, size: 14 },
+      { x: 710, y: 190, size: 14 },
+      { x: 670, y: 410, size: 14 },
+      { x: 510, y: 435, size: 14 }
+    ];
+  }
   return Array.from({ length: count }, () => ({ ...randomPoint(30), size: 13 }));
 }
 
@@ -133,6 +145,23 @@ function resetGame() {
   scoreElement.textContent = "0";
   healthElement.textContent = String(health);
   crystals = createLevelCrystals();
+  if (selectedLevel === 2) {
+    fixedObstacles = [
+      { type: "boulder", x: 185, y: 265, radius: 38 },
+      { type: "boulder", x: 365, y: 330, radius: 32 },
+      { type: "boulder", x: 575, y: 245, radius: 36 },
+      { type: "spikes", x: 280, y: 105, width: 92, height: 38 },
+      { type: "spikes", x: 610, y: 355, width: 104, height: 38 },
+      { type: "spikes", x: 455, y: 455, width: 82, height: 32 }
+    ];
+  } else {
+    fixedObstacles = [
+      { type: "boulder", x: 270, y: 185, radius: 34 },
+      { type: "boulder", x: 480, y: 285, radius: 28 },
+      { type: "spikes", x: 210, y: 388, width: 86, height: 34 },
+      { type: "spikes", x: 510, y: 105, width: 76, height: 30 }
+    ];
+  }
   rocks = Array.from({ length: levels[selectedLevel - 1].rocks }, (_, index) => ({
     ...randomPoint(60),
     radius: 21 + (index % 4) * 3
@@ -212,10 +241,17 @@ function stopMusic() {
 
 function drawCave() {
   const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  gradient.addColorStop(0, "#090810");
-  gradient.addColorStop(0.18, "#191220");
-  gradient.addColorStop(0.58, "#211729");
-  gradient.addColorStop(1, "#0d0a10");
+  if (selectedLevel === 2) {
+    gradient.addColorStop(0, "#071216");
+    gradient.addColorStop(0.18, "#10252a");
+    gradient.addColorStop(0.58, "#17343a");
+    gradient.addColorStop(1, "#071015");
+  } else {
+    gradient.addColorStop(0, "#090810");
+    gradient.addColorStop(0.18, "#191220");
+    gradient.addColorStop(0.58, "#211729");
+    gradient.addColorStop(1, "#0d0a10");
+  }
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -997,7 +1033,7 @@ function resolveDragonCollision(previousX, previousY) {
 }
 
 function updateCaveDragon(deltaSeconds) {
-  if (selectedLevel !== 1) {
+  if (selectedLevel < 1 || selectedLevel > 2) {
     caveDragon.x = caveDragon.homeX;
     caveDragon.y = caveDragon.homeY;
     caveDragon.chasing = false;
@@ -1020,19 +1056,20 @@ function updateCaveDragon(deltaSeconds) {
   const dy = playerCenterY - dragonCenterY;
   const distance = Math.hypot(dx, dy);
 
+  const levelChaseRange = selectedLevel === 2 ? 210 : caveDragon.chaseDistance;
   caveDragon.chasing =
     collectedCrystals > 0 &&
-    distance < caveDragon.chaseDistance;
+    distance < levelChaseRange;
   caveDragon.warning =
     collectedCrystals > 0 &&
-    distance >= caveDragon.chaseDistance &&
-    distance < caveDragon.wakeDistance;
+    distance >= levelChaseRange &&
+    distance < (selectedLevel === 2 ? 280 : caveDragon.wakeDistance);
 
   if (caveDragon.chasing) {
     const length = Math.max(distance, 1);
     const chaseSpeed = distance < 110
-      ? (selectedLevel === 1 ? 42 : 58)
-      : (selectedLevel === 1 ? 68 : 92);
+      ? (selectedLevel === 1 ? 42 : 50)
+      : (selectedLevel === 1 ? 68 : 82);
     caveDragon.vx += (dx / length * chaseSpeed - caveDragon.vx) * Math.min(1, deltaSeconds * 2.8);
     caveDragon.vy += (dy / length * chaseSpeed - caveDragon.vy) * Math.min(1, deltaSeconds * 2.8);
     caveDragon.facing = dx < 0 ? 1 : -1;
