@@ -184,6 +184,60 @@ canvas {
   width: 240px;
 }
 
+.victory-overlay {
+  background:
+    radial-gradient(circle at 50% 38%, rgba(94, 158, 112, 0.38), transparent 16rem),
+    linear-gradient(135deg, rgba(7, 10, 12, 0.94), rgba(25, 24, 31, 0.92));
+}
+
+.victory-overlay h2 {
+  margin: 6px 0 10px;
+  background: linear-gradient(#fff1b9, #87c69a 65%, #477155);
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+
+.victory-kicker {
+  color: #b6d3ba;
+  font: bold 0.72rem Arial, sans-serif;
+  letter-spacing: 0.38em;
+}
+
+.victory-seal {
+  width: 74px;
+  height: 74px;
+  margin: 4px 0 14px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #96c69f;
+  border-radius: 50%;
+  color: #dff2d9;
+  font-size: 2.2rem;
+  font-weight: bold;
+  box-shadow:
+    0 0 28px rgba(117, 193, 139, 0.32),
+    inset 0 0 18px rgba(117, 193, 139, 0.18);
+  background: radial-gradient(circle, #4f7359, #1e3328);
+}
+
+.victory-score,
+.victory-unlock {
+  margin: 2px 0;
+  font-family: Arial, sans-serif;
+}
+
+.victory-score {
+  color: #f5dda5;
+  font-size: 1.05rem;
+  font-weight: bold;
+}
+
+.victory-unlock {
+  margin-bottom: 14px;
+  color: #9fcbaa;
+  font-size: 0.82rem;
+}
+
 .menu-best {
   margin: 16px 0 0;
   color: #9d927e;

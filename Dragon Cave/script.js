@@ -10,6 +10,7 @@ const levelsMenu = document.getElementById("levelsMenu");
 const settingsMenu = document.getElementById("settingsMenu");
 const pauseMenu = document.getElementById("pauseMenu");
 const exitMenu = document.getElementById("exitMenu");
+const victoryScreen = document.getElementById("victoryScreen");
 const levelGrid = document.getElementById("levelGrid");
 
 const keys = new Set();
@@ -1238,6 +1239,17 @@ function completeLevel() {
   localStorage.setItem("dragonCaveProgress", JSON.stringify(savedProgress));
   updateLevelGrid();
 
+  if (selectedLevel === 1) {
+    startScreen.classList.add("hidden");
+    document.getElementById("victoryScore").textContent =
+      `Score: ${score}  |  Crystals: ${collectedCrystals}/${levels[0].crystals}`;
+    document.getElementById("victoryUnlock").textContent =
+      savedProgress.unlocked >= 2 ? "Level 2 unlocked" : "Level 2 unlocked";
+    victoryScreen.classList.remove("hidden");
+    missionText.textContent = "Level 1 complete";
+    return;
+  }
+
   startScreen.classList.remove("hidden");
   startScreen.querySelector("h2").textContent = "Level Complete!";
   startScreen.querySelector("p").textContent = `${levels[selectedLevel - 1].name} cleared - Score: ${score}`;
@@ -1281,7 +1293,7 @@ window.addEventListener("keyup", (event) => {
 });
 
 function hideMenuPanels() {
-  [mainMenu, levelsMenu, settingsMenu, pauseMenu, exitMenu].forEach((panel) => panel.classList.add("hidden"));
+  [mainMenu, levelsMenu, settingsMenu, pauseMenu, exitMenu, victoryScreen].forEach((panel) => panel.classList.add("hidden"));
 }
 
 function updateLevelGrid() {
@@ -1308,7 +1320,9 @@ function updateLevelGrid() {
 
 function startLevel(levelNumber) {
   ensureAudio();
+  if (levelNumber > savedProgress.unlocked) return;
   selectedLevel = levelNumber;
+  levelCompleted = false;
   hideMenuPanels();
   startScreen.classList.add("hidden");
   resetGame();
@@ -1359,6 +1373,15 @@ document.getElementById("pauseSettingsButton").addEventListener("click", () => {
   settingsMenu.classList.remove("hidden");
 });
 document.getElementById("resumeButton").addEventListener("click", resumeGame);
+document.getElementById("victoryNextButton").addEventListener("click", () => startLevel(2));
+document.getElementById("victoryMenuButton").addEventListener("click", () => {
+  victoryScreen.classList.add("hidden");
+  mainMenu.classList.remove("hidden");
+  running = false;
+  paused = false;
+  resetGame();
+  draw();
+});
 document.getElementById("pauseMenuButton").addEventListener("click", () => {
   running = false;
   paused = false;
