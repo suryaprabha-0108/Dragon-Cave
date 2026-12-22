@@ -65,6 +65,7 @@ const caveDragon = {
   attacking: false,
   bossMode: false,
   attackCooldown: 0,
+  fireCooldown: 0,
   attackPhase: 0,
   breathTimer: 0
 };
@@ -325,8 +326,9 @@ function resetGame() {
   caveDragon.attacking = false;
   caveDragon.warning = false;
   caveDragon.attackTimer = 0;
-  caveDragon.bossMode = selectedLevel === 3;
+  caveDragon.bossMode = selectedLevel === 3 || selectedLevel === 4;
   caveDragon.attackCooldown = 0;
+  caveDragon.fireCooldown = 0;
   caveDragon.attackPhase = 0;
   caveDragon.breathTimer = 0;
   escapeTrails.length = 0;
@@ -569,8 +571,26 @@ function drawSleepingDragon() {
   ctx.save();
   ctx.translate(x, y);
   if (selectedLevel === 3) ctx.scale(1.18, 1.18);
+  if (selectedLevel === 4) ctx.scale(1.28, 1.28);
 
-  if (selectedLevel === 3 && caveDragon.chasing) {
+  if (selectedLevel === 4) {
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    ctx.strokeStyle = "rgba(255, 105, 43, 0.58)";
+    ctx.lineWidth = 3;
+    ctx.shadowColor = "#ff551e";
+    ctx.shadowBlur = 18;
+    for (let i = 0; i < 5; i += 1) {
+      const flicker = Math.sin(performance.now() * 0.009 + i * 1.7) * 5;
+      ctx.beginPath();
+      ctx.moveTo(-55 + i * 22, 38);
+      ctx.quadraticCurveTo(-48 + i * 20, 20 + flicker, -42 + i * 20, 8);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  if ((selectedLevel === 3 || selectedLevel === 4) && caveDragon.chasing) {
     ctx.save();
     ctx.strokeStyle = caveDragon.attackCooldown < 50 ? "rgba(255, 214, 92, 0.85)" : "rgba(255, 87, 61, 0.42)";
     ctx.lineWidth = caveDragon.attackCooldown < 50 ? 5 : 3;
@@ -587,14 +607,15 @@ function drawSleepingDragon() {
     const direction = caveDragon.facing === -1 ? 1 : -1;
     ctx.scale(direction, 1);
     ctx.translate(70, 18);
+    const fireLength = selectedLevel === 4 ? 1.22 : 1;
     ctx.globalCompositeOperation = "screen";
     ctx.shadowColor = "#ff4d24";
     ctx.shadowBlur = 28;
     ctx.fillStyle = "rgba(255, 87, 31, 0.78)";
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.bezierCurveTo(58, -34 - Math.sin(flameTime) * 12, 118, -18, 146, 8);
-    ctx.bezierCurveTo(106, 38 + Math.sin(flameTime) * 10, 48, 34, 0, 12);
+    ctx.bezierCurveTo(58 * fireLength, -34 - Math.sin(flameTime) * 12, 118 * fireLength, -18, 146 * fireLength, 8);
+    ctx.bezierCurveTo(106 * fireLength, 38 + Math.sin(flameTime) * 10, 48 * fireLength, 34, 0, 12);
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = "rgba(255, 214, 92, 0.92)";
@@ -899,7 +920,7 @@ function drawRock(rock) {
 }
 
 function drawExit() {
-  if (selectedLevel !== 1 && selectedLevel !== 3) return;
+  if (selectedLevel !== 1 && selectedLevel !== 3 && selectedLevel !== 4) return;
   const ready = crystals.length === 0;
   const pulse = 1 + Math.sin(performance.now() * 0.004) * 0.08;
 
@@ -1658,10 +1679,10 @@ function resolveForestHazards(previousX, previousY) {
 
 function resolveDragonCollision(previousX, previousY) {
   const dragonHitbox = {
-    x: caveDragon.x - (selectedLevel === 3 ? 145 : 130),
-    y: caveDragon.y - (selectedLevel === 3 ? 58 : 42),
-    width: selectedLevel === 3 ? 290 : 260,
-    height: selectedLevel === 3 ? 170 : 150
+    x: caveDragon.x - ((selectedLevel === 3 || selectedLevel === 4) ? 145 : 130),
+    y: caveDragon.y - ((selectedLevel === 3 || selectedLevel === 4) ? 58 : 42),
+    width: (selectedLevel === 3 || selectedLevel === 4) ? 290 : 260,
+    height: (selectedLevel === 3 || selectedLevel === 4) ? 170 : 150
   };
   const playerHitbox = {
     x: player.x + 8,
@@ -1680,10 +1701,10 @@ function resolveDragonCollision(previousX, previousY) {
     health -= 1;
     healthElement.textContent = Math.max(0, health);
     playDamageSound();
-    rockContactCooldown = selectedLevel === 3 ? 150 : 120;
+    rockContactCooldown = (selectedLevel === 3 || selectedLevel === 4) ? 150 : 120;
     caveDragon.attacking = true;
     caveDragon.attackTimer = 45;
-    const bossKnockback = selectedLevel === 3 ? 360 : 280;
+    const bossKnockback = (selectedLevel === 3 || selectedLevel === 4) ? 360 : 280;
     player.vx = (player.x + player.width / 2 < caveDragon.x ? -1 : 1) * bossKnockback;
     player.vy = (player.y + player.height / 2 < caveDragon.y ? -1 : 1) * (selectedLevel === 3 ? 280 : 220);
     for (let i = 0; i < 16; i += 1) {
@@ -1722,6 +1743,9 @@ function updateCaveDragon(deltaSeconds) {
   if (caveDragon.attackCooldown > 0) {
     caveDragon.attackCooldown -= 1;
   }
+  if (caveDragon.fireCooldown > 0) {
+    caveDragon.fireCooldown -= 1;
+  }
 
   const playerCenterX = player.x + player.width / 2;
   const playerCenterY = player.y + player.height / 2;
@@ -1732,6 +1756,7 @@ function updateCaveDragon(deltaSeconds) {
   const distance = Math.hypot(dx, dy);
 
   const levelChaseRange =
+    selectedLevel === 4 ? 220 :
     selectedLevel === 3 ? 230 :
     selectedLevel === 2 ? 210 :
     caveDragon.chaseDistance;
@@ -1742,6 +1767,7 @@ function updateCaveDragon(deltaSeconds) {
     collectedCrystals > 0 &&
     distance >= levelChaseRange &&
     distance < (
+      selectedLevel === 4 ? 300 :
       selectedLevel === 3 ? 310 :
       selectedLevel === 2 ? 280 :
       caveDragon.wakeDistance
@@ -1750,18 +1776,35 @@ function updateCaveDragon(deltaSeconds) {
   if (caveDragon.chasing) {
     const length = Math.max(distance, 1);
     const chaseSpeed = distance < 110
-      ? (selectedLevel === 3 ? 58 : selectedLevel === 1 ? 42 : 50)
-      : (selectedLevel === 3 ? 96 : selectedLevel === 1 ? 68 : 82);
+      ? (selectedLevel === 4 ? 62 : selectedLevel === 3 ? 58 : selectedLevel === 1 ? 42 : 50)
+      : (selectedLevel === 4 ? 88 : selectedLevel === 3 ? 96 : selectedLevel === 1 ? 68 : 82);
     caveDragon.vx += (dx / length * chaseSpeed - caveDragon.vx) * Math.min(1, deltaSeconds * 2.8);
     caveDragon.vy += (dy / length * chaseSpeed - caveDragon.vy) * Math.min(1, deltaSeconds * 2.8);
     caveDragon.facing = dx < 0 ? 1 : -1;
 
-    if (selectedLevel === 3 && distance < 155 && caveDragon.attackCooldown <= 0) {
+    if ((selectedLevel === 3 || selectedLevel === 4) && distance < 155 && caveDragon.attackCooldown <= 0) {
       caveDragon.attacking = true;
       caveDragon.attackTimer = 54;
       caveDragon.attackCooldown = 180;
       caveDragon.attackPhase = (caveDragon.attackPhase + 1) % 2;
       playTone(75, 0.42, "sawtooth", 0.08);
+    }
+
+    if (
+      selectedLevel === 4 &&
+      caveDragon.attacking &&
+      distance < 138 &&
+      caveDragon.fireCooldown <= 0 &&
+      rockContactCooldown === 0
+    ) {
+      health -= 1;
+      healthElement.textContent = Math.max(0, health);
+      playDamageSound();
+      rockContactCooldown = 150;
+      caveDragon.fireCooldown = 150;
+      player.vx = dx >= 0 ? 300 : -300;
+      player.vy = dy >= 0 ? 220 : -220;
+      if (health <= 0) endGame();
     }
   } else {
     const homeDx = caveDragon.homeX - caveDragon.x;
@@ -1971,7 +2014,19 @@ function loop(time) {
 function updateMissionText() {
   if (selectedLevel === 1 || selectedLevel === 3 || selectedLevel === 4) {
     const required = levels[selectedLevel - 1].crystals;
-    if (selectedLevel === 3 && crystals.length > 0) {
+    if (selectedLevel === 4 && crystals.length > 0) {
+      if (caveDragon.attacking) {
+        missionText.textContent = `FIRE BREATH - ${collectedCrystals}/${required} crystals`;
+      } else if (caveDragon.chasing) {
+        missionText.textContent = `FIRE DRAGON CHASE - ${collectedCrystals}/${required}`;
+      } else if (caveDragon.warning) {
+        missionText.textContent = `HEAT WARNING - Collect crystals ${collectedCrystals}/${required}`;
+      } else {
+        missionText.textContent = `Mission: Collect crystals ${collectedCrystals}/${required}`;
+      }
+    } else if (selectedLevel === 4 && crystals.length === 0) {
+      missionText.textContent = "Lava exit revealed - Reach the glowing portal";
+    } else if (selectedLevel === 3 && crystals.length > 0) {
       if (caveDragon.attacking) {
         missionText.textContent = `BOSS ATTACK - ${collectedCrystals}/${required} crystals`;
       } else if (caveDragon.chasing) {
@@ -2006,7 +2061,7 @@ function updateMissionText() {
 }
 
 function checkLevelExit() {
-  if ((selectedLevel !== 1 && selectedLevel !== 3) || levelCompleted || crystals.length !== 0) return;
+  if ((selectedLevel !== 1 && selectedLevel !== 3 && selectedLevel !== 4) || levelCompleted || crystals.length !== 0) return;
 
   const playerCenterX = player.x + player.width / 2;
   const playerCenterY = player.y + player.height / 2;
