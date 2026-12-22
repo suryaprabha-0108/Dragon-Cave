@@ -49,8 +49,11 @@ const caveDragon = {
   facing: -1,
   chaseDistance: 260,
   wakeDistance: 220,
-  chasing: false
+  chasing: false,
+  attackTimer: 0,
+  attacking: false
 };
+const escapeTrails = [];
 let musicEnabled = true;
 let musicVolume = 0.35;
 let effectsVolume = 0.55;
@@ -139,6 +142,9 @@ function resetGame() {
   caveDragon.vy = 0;
   caveDragon.facing = -1;
   caveDragon.chasing = false;
+  caveDragon.attacking = false;
+  caveDragon.attackTimer = 0;
+  escapeTrails.length = 0;
   updateMissionText();
 }
 
@@ -329,6 +335,30 @@ function drawSleepingDragon() {
     ctx.beginPath();
     ctx.arc(0, 0, 118 + Math.sin(performance.now() * 0.006) * 5, 0, Math.PI * 2);
     ctx.stroke();
+  }
+
+  if (caveDragon.attacking) {
+    ctx.save();
+    ctx.translate(80, 20);
+    ctx.scale(caveDragon.facing === 1 ? -1 : 1, 1);
+    ctx.globalAlpha = 0.78;
+    ctx.fillStyle = "#ff9a3d";
+    ctx.shadowColor = "#ff4f2d";
+    ctx.shadowBlur = 24;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(48, -28 - Math.sin(performance.now() * 0.03) * 12, 96, 6);
+    ctx.quadraticCurveTo(44, 30, 0, 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#fff1a1";
+    ctx.beginPath();
+    ctx.moveTo(6, 2);
+    ctx.quadraticCurveTo(38, -10, 70, 5);
+    ctx.quadraticCurveTo(34, 16, 6, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
   ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
@@ -924,6 +954,19 @@ function resolveDragonCollision(previousX, previousY) {
     healthElement.textContent = Math.max(0, health);
     playDamageSound();
     rockContactCooldown = 120;
+    caveDragon.attacking = true;
+    caveDragon.attackTimer = 45;
+    player.vx = (player.x + player.width / 2 < caveDragon.x ? -1 : 1) * 280;
+    player.vy = (player.y + player.height / 2 < caveDragon.y ? -1 : 1) * 220;
+    for (let i = 0; i < 16; i += 1) {
+      escapeTrails.push({
+        x: player.x + player.width / 2,
+        y: player.y + player.height / 2,
+        vx: (Math.random() - 0.5) * 170,
+        vy: (Math.random() - 0.5) * 170,
+        life: 28 + Math.random() * 18
+      });
+    }
     player.x = previousX;
     player.y = previousY;
     player.vx = -player.vx * 0.45;
@@ -937,7 +980,14 @@ function updateCaveDragon(deltaSeconds) {
     caveDragon.x = caveDragon.homeX;
     caveDragon.y = caveDragon.homeY;
     caveDragon.chasing = false;
+    caveDragon.attacking = false;
     return;
+  }
+
+  if (caveDragon.attackTimer > 0) {
+    caveDragon.attackTimer -= 1;
+  } else {
+    caveDragon.attacking = false;
   }
 
   const playerCenterX = player.x + player.width / 2;
@@ -973,6 +1023,16 @@ function updateCaveDragon(deltaSeconds) {
 
 function update(deltaSeconds) {
   if (rockContactCooldown > 0) rockContactCooldown -= 1;
+
+  for (let i = escapeTrails.length - 1; i >= 0; i -= 1) {
+    const particle = escapeTrails[i];
+    particle.x += particle.vx * deltaSeconds;
+    particle.y += particle.vy * deltaSeconds;
+    particle.vx *= 0.96;
+    particle.vy *= 0.96;
+    particle.life -= 1;
+    if (particle.life <= 0) escapeTrails.splice(i, 1);
+  }
 
   let horizontal = 0;
   let vertical = 0;
@@ -1060,6 +1120,55 @@ function update(deltaSeconds) {
   });
 }
 
+function drawEscapeEffects() {
+  escapeTrails.forEach((particle) => {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, particle.life / 18);
+    ctx.fillStyle = "#ffe9a3";
+    ctx.shadowColor = "#72d6ff";
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.arc(particle.x, particle.y, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  if (caveDragon.chasing) {
+    const pulse = 0.45 + Math.sin(performance.now() * 0.012) * 0.18;
+    ctx.save();
+    ctx.globalAlpha = pulse;
+    ctx.strokeStyle = "#ff5b48";
+    ctx.lineWidth = 5;
+    ctx.setLineDash([12, 8]);
+    ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
+    ctx.restore();
+
+    ctx.save();
+    ctx.fillStyle = "rgba(123, 18, 20, 0.72)";
+    ctx.font = "bold 16px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("RUN - DRAGON CHASE", canvas.width / 2, 32);
+    ctx.restore();
+  }
+
+  if (rockContactCooldown > 0) {
+    ctx.save();
+    ctx.globalAlpha = 0.55 + Math.sin(performance.now() * 0.04) * 0.25;
+    ctx.strokeStyle = "#ffb27a";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(
+      player.x + player.width / 2,
+      player.y + player.height / 2,
+      31 + Math.sin(performance.now() * 0.015) * 3,
+      0,
+      Math.PI * 2
+    );
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
 function draw() {
   drawCave();
   drawSleepingDragon();
@@ -1067,6 +1176,7 @@ function draw() {
   drawFixedObstacles();
   crystals.forEach(drawCrystal);
   rocks.forEach(drawRock);
+  drawEscapeEffects();
   drawDragon();
 }
 
