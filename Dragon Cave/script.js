@@ -1394,6 +1394,7 @@ function checkLevelExit() {
 }
 
 function completeLevel() {
+  if (levelCompleted) return;
   levelCompleted = true;
   running = false;
   playTone(523, 0.16, "triangle", 0.18);
