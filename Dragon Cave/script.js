@@ -44,7 +44,7 @@ let musicNodes = [];
 let musicMaster = null;
 
 const levels = [
-  { name: "Crystal Hollow", objective: 30, crystals: 6, rocks: 4, health: 3 },
+  { name: "Crystal Hollow", objective: 60, crystals: 12, rocks: 4, health: 3 },
   { name: "Obsidian Pass", objective: 40, crystals: 8, rocks: 6, health: 3 },
   { name: "Spiked Depths", objective: 50, crystals: 10, rocks: 7, health: 3 },
   { name: "Ashen Gallery", objective: 60, crystals: 12, rocks: 9, health: 3 },
@@ -77,6 +77,27 @@ function randomPoint(margin = 40) {
   };
 }
 
+function createLevelCrystals() {
+  const count = levels[selectedLevel - 1].crystals;
+  if (selectedLevel === 1) {
+    return [
+      { x: 135, y: 145, size: 13 },
+      { x: 205, y: 310, size: 13 },
+      { x: 310, y: 125, size: 13 },
+      { x: 385, y: 252, size: 13 },
+      { x: 445, y: 410, size: 13 },
+      { x: 548, y: 175, size: 13 },
+      { x: 575, y: 340, size: 13 },
+      { x: 690, y: 125, size: 13 },
+      { x: 728, y: 275, size: 13 },
+      { x: 655, y: 455, size: 13 },
+      { x: 115, y: 430, size: 13 },
+      { x: 505, y: 215, size: 13 }
+    ];
+  }
+  return Array.from({ length: count }, () => ({ ...randomPoint(30), size: 13 }));
+}
+
 function resetGame() {
   player.x = 80;
   player.y = canvas.height / 2 - player.height / 2;
@@ -90,7 +111,7 @@ function resetGame() {
   health = levels[selectedLevel - 1].health;
   scoreElement.textContent = "0";
   healthElement.textContent = String(health);
-  crystals = Array.from({ length: levels[selectedLevel - 1].crystals }, () => ({ ...randomPoint(30), size: 13 }));
+  crystals = createLevelCrystals();
   rocks = Array.from({ length: levels[selectedLevel - 1].rocks }, (_, index) => ({
     ...randomPoint(60),
     radius: 21 + (index % 4) * 3
@@ -774,6 +795,35 @@ function resolveFixedObstacles(previousX, previousY) {
         return;
       }
     }
+
+  }
+}
+
+function resolveDragonCollision(previousX, previousY) {
+  const dragonHitbox = { x: 492, y: 330, width: 230, height: 118 };
+  const playerHitbox = {
+    x: player.x + 8,
+    y: player.y + 8,
+    width: player.width - 16,
+    height: player.height - 16
+  };
+
+  if (
+    playerHitbox.x < dragonHitbox.x + dragonHitbox.width &&
+    playerHitbox.x + playerHitbox.width > dragonHitbox.x &&
+    playerHitbox.y < dragonHitbox.y + dragonHitbox.height &&
+    playerHitbox.y + playerHitbox.height > dragonHitbox.y &&
+    rockContactCooldown === 0
+  ) {
+    health -= 1;
+    healthElement.textContent = Math.max(0, health);
+    playDamageSound();
+    rockContactCooldown = 120;
+    player.x = previousX;
+    player.y = previousY;
+    player.vx = -player.vx * 0.45;
+    player.vy = -player.vy * 0.45;
+    if (health <= 0) endGame();
   }
 }
 
@@ -818,6 +868,7 @@ function update(deltaSeconds) {
   player.x = Math.max(0, Math.min(canvas.width - player.width, player.x));
   player.y = Math.max(18, Math.min(canvas.height - player.height - 18, player.y));
   resolveFixedObstacles(previousX, previousY);
+  resolveDragonCollision(previousX, previousY);
 
   crystals = crystals.filter((crystal) => {
     const hit = {
@@ -837,7 +888,7 @@ function update(deltaSeconds) {
   });
 
   if (crystals.length === 0) {
-    crystals = Array.from({ length: levels[selectedLevel - 1].crystals }, () => ({ ...randomPoint(30), size: 13 }));
+    crystals = createLevelCrystals();
   }
 
   rocks.forEach((rock) => {
