@@ -4,6 +4,12 @@ const startScreen = document.getElementById("startScreen");
 const startButton = document.getElementById("startButton");
 const scoreElement = document.getElementById("score");
 const healthElement = document.getElementById("health");
+const mainMenu = document.getElementById("mainMenu");
+const levelsMenu = document.getElementById("levelsMenu");
+const settingsMenu = document.getElementById("settingsMenu");
+const pauseMenu = document.getElementById("pauseMenu");
+const exitMenu = document.getElementById("exitMenu");
+const levelGrid = document.getElementById("levelGrid");
 
 const keys = new Set();
 const player = {
@@ -26,6 +32,26 @@ let health = 3;
 let running = false;
 let lastTime = 0;
 let rockContactCooldown = 0;
+let paused = false;
+let selectedLevel = 1;
+let levelObjective = 30;
+let levelCompleted = false;
+let musicEnabled = true;
+let musicVolume = 0.35;
+let effectsVolume = 0.55;
+let audioContext = null;
+let musicNodes = [];
+let musicMaster = null;
+
+const levels = [
+  { name: "Crystal Hollow", objective: 30, crystals: 6, rocks: 4, health: 3 },
+  { name: "Obsidian Pass", objective: 40, crystals: 8, rocks: 6, health: 3 },
+  { name: "Spiked Depths", objective: 50, crystals: 10, rocks: 7, health: 3 },
+  { name: "Ashen Gallery", objective: 60, crystals: 12, rocks: 9, health: 3 },
+  { name: "Dragon's Heart", objective: 80, crystals: 14, rocks: 12, health: 3 }
+];
+
+const savedProgress = JSON.parse(localStorage.getItem("dragonCaveProgress") || '{"unlocked":1,"completed":[]}');
 
 const fixedObstacles = [
   { type: "boulder", x: 270, y: 185, radius: 34 },
@@ -59,17 +85,75 @@ function resetGame() {
   player.facing = 1;
   player.wingPhase = 0;
   score = 0;
-  health = 3;
+  levelObjective = levels[selectedLevel - 1].objective;
+  levelCompleted = false;
+  health = levels[selectedLevel - 1].health;
   scoreElement.textContent = "0";
-  healthElement.textContent = "3";
-  crystals = Array.from({ length: 6 }, () => ({ ...randomPoint(30), size: 13 }));
-  rocks = [
-    { ...randomPoint(60), radius: 24 },
-    { ...randomPoint(60), radius: 30 },
-    { ...randomPoint(60), radius: 22 },
-    { ...randomPoint(60), radius: 26 }
-  ];
+  healthElement.textContent = String(health);
+  crystals = Array.from({ length: levels[selectedLevel - 1].crystals }, () => ({ ...randomPoint(30), size: 13 }));
+  rocks = Array.from({ length: levels[selectedLevel - 1].rocks }, (_, index) => ({
+    ...randomPoint(60),
+    radius: 21 + (index % 4) * 3
+  }));
   rockContactCooldown = 0;
+}
+
+function ensureAudio() {
+  if (!audioContext) {
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioContext.state === "suspended") audioContext.resume();
+}
+
+function playTone(frequency, duration, type = "sine", volume = 0.12, delay = 0) {
+  if (!audioContext || effectsVolume <= 0) return;
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime + delay);
+  gain.gain.setValueAtTime(volume * effectsVolume, audioContext.currentTime + delay);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + delay + duration);
+  oscillator.connect(gain);
+  gain.connect(audioContext.destination);
+  oscillator.start(audioContext.currentTime + delay);
+  oscillator.stop(audioContext.currentTime + delay + duration);
+}
+
+function playCollectSound() {
+  playTone(660, 0.12, "sine", 0.18);
+  playTone(880, 0.18, "triangle", 0.12, 0.08);
+}
+
+function playDamageSound() {
+  playTone(110, 0.28, "sawtooth", 0.16);
+}
+
+function startMusic() {
+  ensureAudio();
+  if (!musicEnabled || musicNodes.length) return;
+  musicMaster = audioContext.createGain();
+  musicMaster.gain.value = musicVolume * 0.12;
+  musicMaster.connect(audioContext.destination);
+
+  [110, 164.81, 220].forEach((frequency, index) => {
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    oscillator.type = index === 0 ? "sine" : "triangle";
+    oscillator.frequency.value = frequency;
+    gain.gain.value = index === 0 ? 0.5 : 0.16;
+    oscillator.connect(gain);
+    gain.connect(musicMaster);
+    oscillator.start();
+    musicNodes.push(oscillator, gain);
+  });
+  musicNodes.push(musicMaster);
+}
+
+function stopMusic() {
+  musicNodes.forEach((node) => {
+    if (typeof node.stop === "function") node.stop();
+  });
+  musicNodes = [];
 }
 
 function drawCave() {
@@ -683,6 +767,7 @@ function resolveFixedObstacles(previousX, previousY) {
         if (rockContactCooldown === 0) {
           health -= 1;
           healthElement.textContent = Math.max(0, health);
+          playDamageSound();
           rockContactCooldown = 90;
           if (health <= 0) endGame();
         }
@@ -744,13 +829,15 @@ function update(deltaSeconds) {
     if (overlaps(player, hit)) {
       score += 10;
       scoreElement.textContent = score;
+      playCollectSound();
+      if (score >= levelObjective && !levelCompleted) completeLevel();
       return false;
     }
     return true;
   });
 
   if (crystals.length === 0) {
-    crystals = Array.from({ length: 6 }, () => ({ ...randomPoint(30), size: 13 }));
+    crystals = Array.from({ length: levels[selectedLevel - 1].crystals }, () => ({ ...randomPoint(30), size: 13 }));
   }
 
   rocks.forEach((rock) => {
@@ -759,6 +846,7 @@ function update(deltaSeconds) {
     if (rockContactCooldown === 0 && Math.hypot(dx, dy) < rock.radius + 20) {
       health -= 1;
       healthElement.textContent = Math.max(0, health);
+      playDamageSound();
       rockContactCooldown = 90;
       player.x = 80;
       player.y = canvas.height / 2 - player.height / 2;
@@ -783,6 +871,10 @@ function draw() {
 
 function loop(time) {
   if (!running) return;
+  if (paused) {
+    requestAnimationFrame(loop);
+    return;
+  }
   const elapsed = time - lastTime;
   if (elapsed >= 8) {
     const deltaSeconds = Math.min((elapsed || 16) / 1000, 0.05);
@@ -791,6 +883,24 @@ function loop(time) {
     lastTime = time;
   }
   if (running) requestAnimationFrame(loop);
+}
+
+function completeLevel() {
+  levelCompleted = true;
+  running = false;
+  playTone(523, 0.16, "triangle", 0.18);
+  playTone(659, 0.16, "triangle", 0.18, 0.12);
+  playTone(784, 0.28, "triangle", 0.18, 0.24);
+
+  if (!savedProgress.completed.includes(selectedLevel)) savedProgress.completed.push(selectedLevel);
+  if (selectedLevel < 5) savedProgress.unlocked = Math.max(savedProgress.unlocked, selectedLevel + 1);
+  localStorage.setItem("dragonCaveProgress", JSON.stringify(savedProgress));
+  updateLevelGrid();
+
+  startScreen.classList.remove("hidden");
+  startScreen.querySelector("h2").textContent = "Level Complete!";
+  startScreen.querySelector("p").textContent = `${levels[selectedLevel - 1].name} cleared - Score: ${score}`;
+  startButton.textContent = selectedLevel < 5 ? "Next Level" : "Play Again";
 }
 
 function endGame() {
@@ -802,13 +912,18 @@ function endGame() {
 }
 
 startButton.addEventListener("click", () => {
+  if (levelCompleted && selectedLevel < 5) selectedLevel += 1;
   resetGame();
   startScreen.classList.add("hidden");
   startScreen.querySelector("h2").textContent = "Enter the Dragon Cave";
   startScreen.querySelector("p").textContent = "Collect crystals and dodge the cave rocks.";
   startButton.textContent = "Start Adventure";
   running = true;
+  paused = false;
   lastTime = performance.now();
+  ensureAudio();
+  startMusic();
+  playTone(392, 0.12, "triangle", 0.12);
   requestAnimationFrame(loop);
 });
 
@@ -824,5 +939,137 @@ window.addEventListener("keyup", (event) => {
   keys.delete(event.key.toLowerCase());
 });
 
+function hideMenuPanels() {
+  [mainMenu, levelsMenu, settingsMenu, pauseMenu, exitMenu].forEach((panel) => panel.classList.add("hidden"));
+}
+
+function updateLevelGrid() {
+  levelGrid.innerHTML = "";
+  levels.forEach((level, index) => {
+    const levelNumber = index + 1;
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "level-card";
+    if (levelNumber > savedProgress.unlocked) card.classList.add("locked");
+    if (savedProgress.completed.includes(levelNumber)) card.classList.add("completed");
+    card.innerHTML = `
+      <strong>${levelNumber}</strong>
+      <span>${level.name}</span>
+      <small>${levelNumber > savedProgress.unlocked ? "Locked" : `${level.objective} points`}</small>
+    `;
+    card.disabled = levelNumber > savedProgress.unlocked;
+    card.addEventListener("click", () => startLevel(levelNumber));
+    levelGrid.appendChild(card);
+  });
+  document.getElementById("menuBest").textContent =
+    savedProgress.unlocked >= 5 ? "All levels unlocked" : `Level ${savedProgress.unlocked} unlocked`;
+}
+
+function startLevel(levelNumber) {
+  ensureAudio();
+  selectedLevel = levelNumber;
+  hideMenuPanels();
+  startScreen.classList.add("hidden");
+  resetGame();
+  running = true;
+  paused = false;
+  lastTime = performance.now();
+  startMusic();
+  playTone(392, 0.12, "triangle", 0.12);
+  playTone(523, 0.18, "triangle", 0.12, 0.1);
+  requestAnimationFrame(loop);
+}
+
+function showPauseMenu() {
+  if (!running) return;
+  paused = true;
+  pauseMenu.classList.remove("hidden");
+  keys.clear();
+}
+
+function resumeGame() {
+  paused = false;
+  pauseMenu.classList.add("hidden");
+  lastTime = performance.now();
+  ensureAudio();
+  playTone(440, 0.08, "sine", 0.1);
+}
+
+document.getElementById("playButton").addEventListener("click", () => startLevel(selectedLevel));
+document.getElementById("levelsButton").addEventListener("click", () => {
+  updateLevelGrid();
+  mainMenu.classList.add("hidden");
+  levelsMenu.classList.remove("hidden");
+});
+document.getElementById("levelsBack").addEventListener("click", () => {
+  levelsMenu.classList.add("hidden");
+  mainMenu.classList.remove("hidden");
+});
+document.getElementById("settingsButton").addEventListener("click", () => {
+  mainMenu.classList.add("hidden");
+  settingsMenu.classList.remove("hidden");
+});
+document.getElementById("settingsBack").addEventListener("click", () => {
+  settingsMenu.classList.add("hidden");
+  mainMenu.classList.remove("hidden");
+});
+document.getElementById("pauseSettingsButton").addEventListener("click", () => {
+  pauseMenu.classList.add("hidden");
+  settingsMenu.classList.remove("hidden");
+});
+document.getElementById("resumeButton").addEventListener("click", resumeGame);
+document.getElementById("pauseMenuButton").addEventListener("click", () => {
+  running = false;
+  paused = false;
+  hideMenuPanels();
+  mainMenu.classList.remove("hidden");
+  stopMusic();
+  resetGame();
+  draw();
+});
+document.getElementById("pauseButton").addEventListener("click", showPauseMenu);
+document.getElementById("exitButton").addEventListener("click", () => {
+  mainMenu.classList.add("hidden");
+  exitMenu.classList.remove("hidden");
+});
+document.getElementById("exitCancel").addEventListener("click", () => {
+  exitMenu.classList.add("hidden");
+  mainMenu.classList.remove("hidden");
+});
+document.getElementById("exitConfirm").addEventListener("click", () => {
+  stopMusic();
+  try {
+    window.close();
+  } catch (_) {
+    // Browsers may block closing a directly opened tab.
+  }
+  hideMenuPanels();
+  mainMenu.classList.remove("hidden");
+});
+
+document.getElementById("musicVolume").addEventListener("input", (event) => {
+  musicVolume = Number(event.target.value) / 100;
+  if (musicMaster) musicMaster.gain.value = musicVolume * 0.12;
+});
+document.getElementById("effectsVolume").addEventListener("input", (event) => {
+  effectsVolume = Number(event.target.value) / 100;
+});
+document.getElementById("musicToggle").addEventListener("click", (event) => {
+  musicEnabled = !musicEnabled;
+  event.target.textContent = `Music: ${musicEnabled ? "On" : "Off"}`;
+  if (musicEnabled) startMusic();
+  else stopMusic();
+});
+
+window.addEventListener("keydown", (event) => {
+  if ((event.key === "Escape" || event.key.toLowerCase() === "p") && running) {
+    event.preventDefault();
+    paused ? resumeGame() : showPauseMenu();
+  }
+});
+
 resetGame();
+updateLevelGrid();
+mainMenu.classList.remove("hidden");
+startScreen.classList.add("hidden");
 draw();

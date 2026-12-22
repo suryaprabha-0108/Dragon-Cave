@@ -66,6 +66,13 @@ h1 {
   color: #ffe7a3;
 }
 
+.icon-button {
+  min-width: 38px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-family: Arial, sans-serif;
+}
+
 .cave-frame {
   position: relative;
   overflow: hidden;
@@ -101,6 +108,153 @@ canvas {
 
 .overlay.hidden {
   display: none;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.menu-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background:
+    linear-gradient(90deg, rgba(5, 4, 8, 0.93), rgba(18, 13, 26, 0.74) 50%, rgba(5, 4, 8, 0.93)),
+    radial-gradient(circle at 50% 30%, rgba(169, 98, 70, 0.22), transparent 18rem);
+  backdrop-filter: blur(5px);
+}
+
+.menu-overlay h2 {
+  margin: 4px 0 24px;
+  font-size: clamp(2.2rem, 7vw, 4.2rem);
+  letter-spacing: 0.06em;
+  background: linear-gradient(#fff1b9, #cf955c 65%, #7d422f);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 5px 12px rgba(205, 93, 55, 0.48));
+}
+
+.menu-brand {
+  margin-bottom: 8px;
+}
+
+.menu-kicker {
+  color: #bda88c;
+  font-family: Arial, sans-serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.42em;
+}
+
+.menu-actions {
+  width: min(280px, 70%);
+  display: grid;
+  gap: 8px;
+}
+
+.menu-actions button {
+  width: 100%;
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(85, 52, 54, 0.62), rgba(42, 31, 48, 0.92));
+  border: 1px solid rgba(204, 157, 105, 0.52);
+  box-shadow: inset 3px 0 0 #a56d48, 0 8px 24px rgba(0, 0, 0, 0.32);
+  border-radius: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.82rem;
+}
+
+.menu-actions .menu-primary {
+  background: linear-gradient(90deg, #aa4d36, #70271f);
+  border-color: #dda96c;
+}
+
+.menu-actions.compact {
+  width: 240px;
+}
+
+.menu-best {
+  margin: 16px 0 0;
+  color: #9d927e;
+  font-family: Arial, sans-serif;
+  font-size: 0.78rem;
+}
+
+.back-button {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  padding: 8px 15px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+}
+
+.level-grid {
+  width: min(620px, 86%);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+}
+
+.level-card {
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(201, 157, 103, 0.48);
+  border-radius: 9px;
+  background: linear-gradient(145deg, rgba(69, 47, 70, 0.95), rgba(24, 19, 31, 0.96));
+  color: #f4dba8;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38);
+  font-family: Georgia, serif;
+}
+
+.level-card strong {
+  font-size: 2rem;
+}
+
+.level-card small {
+  margin-top: 8px;
+  color: #a99a82;
+  font-family: Arial, sans-serif;
+}
+
+.level-card.locked {
+  filter: grayscale(0.85);
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.level-card.completed {
+  border-color: #8fb8a1;
+  box-shadow: 0 0 22px rgba(107, 168, 137, 0.16);
+}
+
+.settings-panel {
+  width: min(420px, 78%);
+  display: grid;
+  gap: 16px;
+  padding: 22px;
+  border: 1px solid rgba(201, 157, 103, 0.42);
+  border-radius: 10px;
+  background: rgba(20, 16, 26, 0.88);
+  text-align: left;
+  font-family: Arial, sans-serif;
+}
+
+.settings-panel label {
+  display: grid;
+  gap: 8px;
+}
+
+.settings-panel input {
+  accent-color: #c96a48;
 }
 
 .overlay h2 {

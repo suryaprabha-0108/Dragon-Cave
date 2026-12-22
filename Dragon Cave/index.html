@@ -13,11 +13,60 @@
       <div class="stats">
         <span>Score: <strong id="score">0</strong></span>
         <span>Health: <strong id="health">3</strong></span>
+        <button id="pauseButton" class="icon-button" type="button" aria-label="Pause game">II</button>
       </div>
     </header>
 
     <section class="cave-frame" aria-label="Dragon Cave game">
       <canvas id="gameCanvas" width="800" height="500"></canvas>
+
+      <div id="mainMenu" class="menu-overlay">
+        <div class="menu-brand">
+          <span class="menu-kicker">THE FORGOTTEN REALM</span>
+          <h2>Dragon Cave</h2>
+        </div>
+        <nav class="menu-actions" aria-label="Main menu">
+          <button id="playButton" class="menu-primary" type="button">Play</button>
+          <button id="levelsButton" type="button">Select Level</button>
+          <button id="settingsButton" type="button">Settings</button>
+          <button id="exitButton" type="button">Exit</button>
+        </nav>
+        <p id="menuBest" class="menu-best">Level 1 unlocked</p>
+      </div>
+
+      <div id="levelsMenu" class="menu-overlay hidden">
+        <button class="back-button" id="levelsBack" type="button">Back</button>
+        <h2>Select Level</h2>
+        <div id="levelGrid" class="level-grid"></div>
+      </div>
+
+      <div id="settingsMenu" class="menu-overlay hidden">
+        <button class="back-button" id="settingsBack" type="button">Back</button>
+        <h2>Settings</h2>
+        <div class="settings-panel">
+          <label>Music Volume <input id="musicVolume" type="range" min="0" max="100" value="35"></label>
+          <label>Effects Volume <input id="effectsVolume" type="range" min="0" max="100" value="55"></label>
+          <button id="musicToggle" type="button">Music: On</button>
+        </div>
+      </div>
+
+      <div id="pauseMenu" class="menu-overlay hidden">
+        <h2>Paused</h2>
+        <nav class="menu-actions compact">
+          <button id="resumeButton" type="button">Resume</button>
+          <button id="pauseSettingsButton" type="button">Settings</button>
+          <button id="pauseMenuButton" type="button">Main Menu</button>
+        </nav>
+      </div>
+
+      <div id="exitMenu" class="menu-overlay hidden">
+        <h2>Leave the cave?</h2>
+        <nav class="menu-actions compact">
+          <button id="exitConfirm" type="button">Exit Game</button>
+          <button id="exitCancel" type="button">Stay</button>
+        </nav>
+      </div>
+
       <div id="startScreen" class="overlay">
         <h2>Enter the Dragon Cave</h2>
         <p>Collect crystals and dodge the cave rocks.</p>
