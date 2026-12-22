@@ -1902,7 +1902,7 @@ function update(deltaSeconds) {
     return true;
   });
 
-  if (crystals.length === 0 && selectedLevel !== 1 && selectedLevel !== 3) {
+  if (crystals.length === 0 && selectedLevel !== 1 && selectedLevel !== 3 && selectedLevel !== 4) {
     crystals = createLevelCrystals();
   }
   updateMissionText();
