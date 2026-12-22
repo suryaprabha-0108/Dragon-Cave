@@ -29,6 +29,7 @@ const player = {
 };
 let crystals = [];
 let rocks = [];
+let movingObstacles = [];
 let score = 0;
 let health = 3;
 let running = false;
@@ -117,14 +118,14 @@ function createLevelCrystals() {
   }
   if (selectedLevel === 2) {
     return [
-      { x: 115, y: 170, size: 14 },
-      { x: 220, y: 105, size: 14 },
-      { x: 340, y: 175, size: 14 },
-      { x: 430, y: 105, size: 14 },
-      { x: 560, y: 155, size: 14 },
-      { x: 710, y: 190, size: 14 },
-      { x: 670, y: 410, size: 14 },
-      { x: 510, y: 435, size: 14 }
+      { x: 115, y: 170, size: 14, hidden: false },
+      { x: 220, y: 105, size: 14, hidden: false },
+      { x: 340, y: 175, size: 14, hidden: true },
+      { x: 430, y: 105, size: 14, hidden: true },
+      { x: 560, y: 155, size: 14, hidden: false },
+      { x: 710, y: 190, size: 14, hidden: true },
+      { x: 670, y: 410, size: 14, hidden: false },
+      { x: 510, y: 435, size: 14, hidden: true }
     ];
   }
   return Array.from({ length: count }, () => ({ ...randomPoint(30), size: 13 }));
@@ -166,6 +167,13 @@ function resetGame() {
     ...randomPoint(60),
     radius: 21 + (index % 4) * 3
   }));
+  movingObstacles = selectedLevel === 2
+    ? [
+        { type: "saw", axis: "x", baseX: 295, baseY: 220, range: 72, speed: 1.05, radius: 18, phase: 0 },
+        { type: "saw", axis: "y", baseX: 520, baseY: 310, range: 64, speed: 0.82, radius: 17, phase: 1.4 },
+        { type: "boulder", axis: "x", baseX: 410, baseY: 385, range: 92, speed: 0.68, radius: 24, phase: 2.1 }
+      ]
+    : [];
   rockContactCooldown = 0;
   caveDragon.x = caveDragon.homeX;
   caveDragon.y = caveDragon.homeY;
@@ -577,6 +585,11 @@ function drawSleepingDragon() {
 }
 
 function drawCrystal(crystal) {
+  if (crystal.hidden && !crystal.discovered) {
+    const dx = player.x + player.width / 2 - crystal.x;
+    const dy = player.y + player.height / 2 - crystal.y;
+    if (Math.hypot(dx, dy) > 92) return;
+  }
   ctx.save();
   ctx.translate(crystal.x, crystal.y);
   const pulse = 18 + Math.sin(performance.now() * 0.004 + crystal.x) * 4;
@@ -711,6 +724,61 @@ function drawExit() {
   ctx.textAlign = "center";
   ctx.fillText(ready ? "EXIT" : "LOCKED", levelExit.x + levelExit.width / 2, levelExit.y - 8);
   ctx.restore();
+}
+
+function getMovingObstaclePosition(obstacle, time = performance.now() * 0.001) {
+  const offset = Math.sin(time * obstacle.speed + obstacle.phase) * obstacle.range;
+  if (obstacle.axis === "y") {
+    return { x: obstacle.baseX, y: obstacle.baseY + offset };
+  }
+  return { x: obstacle.baseX + offset, y: obstacle.baseY };
+}
+
+function drawMovingObstacles() {
+  if (selectedLevel !== 2) return;
+  movingObstacles.forEach((obstacle) => {
+    const position = getMovingObstaclePosition(obstacle);
+    ctx.save();
+    ctx.translate(position.x, position.y);
+    ctx.shadowColor = obstacle.type === "saw" ? "#ef6a4f" : "rgba(0, 0, 0, 0.9)";
+    ctx.shadowBlur = obstacle.type === "saw" ? 16 : 12;
+
+    if (obstacle.type === "saw") {
+      ctx.rotate(performance.now() * 0.004);
+      ctx.fillStyle = "#74717d";
+      ctx.strokeStyle = "#c1aa91";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const teeth = 12;
+      for (let i = 0; i < teeth * 2; i += 1) {
+        const radius = i % 2 === 0 ? obstacle.radius : obstacle.radius * 0.58;
+        const angle = (i / (teeth * 2)) * Math.PI * 2;
+        const x = Math.cos(angle) * radius;
+        const y = Math.sin(angle) * radius;
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#332e39";
+      ctx.beginPath();
+      ctx.arc(0, 0, 5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      const gradient = ctx.createRadialGradient(-8, -10, 2, 0, 0, obstacle.radius);
+      gradient.addColorStop(0, "#9b96a4");
+      gradient.addColorStop(0.45, "#5d5965");
+      gradient.addColorStop(1, "#302d36");
+      ctx.fillStyle = gradient;
+      ctx.strokeStyle = "#aaa4b0";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, obstacle.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  });
 }
 
 function drawFixedObstacles() {
@@ -986,6 +1054,29 @@ function resolveFixedObstacles(previousX, previousY) {
   }
 }
 
+function resolveMovingObstacleCollisions(previousX, previousY) {
+  if (selectedLevel !== 2) return;
+
+  movingObstacles.forEach((obstacle) => {
+    const position = getMovingObstaclePosition(obstacle);
+    const dx = player.x + player.width / 2 - position.x;
+    const dy = player.y + player.height / 2 - position.y;
+    if (Math.hypot(dx, dy) < obstacle.radius + 16 && rockContactCooldown === 0) {
+      health -= 1;
+      healthElement.textContent = Math.max(0, health);
+      playDamageSound();
+      rockContactCooldown = 90;
+      caveDragon.attacking = true;
+      caveDragon.attackTimer = 30;
+      player.x = previousX;
+      player.y = previousY;
+      player.vx = dx >= 0 ? 210 : -210;
+      player.vy = dy >= 0 ? 150 : -150;
+      if (health <= 0) endGame();
+    }
+  });
+}
+
 function resolveDragonCollision(previousX, previousY) {
   const dragonHitbox = {
     x: caveDragon.x - 130,
@@ -1139,9 +1230,15 @@ function update(deltaSeconds) {
   player.y = Math.max(18, Math.min(canvas.height - player.height - 18, player.y));
   updateCaveDragon(deltaSeconds);
   resolveFixedObstacles(previousX, previousY);
+  resolveMovingObstacleCollisions(previousX, previousY);
   resolveDragonCollision(previousX, previousY);
 
   crystals = crystals.filter((crystal) => {
+    if (crystal.hidden && !crystal.discovered) {
+      const revealDx = player.x + player.width / 2 - crystal.x;
+      const revealDy = player.y + player.height / 2 - crystal.y;
+      if (Math.hypot(revealDx, revealDy) <= 92) crystal.discovered = true;
+    }
     const collectionPadding = selectedLevel === 1 ? 12 : 0;
     const hit = {
       x: crystal.x - crystal.size - collectionPadding,
@@ -1241,6 +1338,7 @@ function draw() {
   drawSleepingDragon();
   drawExit();
   drawFixedObstacles();
+  drawMovingObstacles();
   crystals.forEach(drawCrystal);
   rocks.forEach(drawRock);
   drawEscapeEffects();
