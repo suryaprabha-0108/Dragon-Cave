@@ -48,9 +48,10 @@ const caveDragon = {
   vx: 0,
   vy: 0,
   facing: -1,
-  chaseDistance: 260,
-  wakeDistance: 220,
+  chaseDistance: 180,
+  wakeDistance: 260,
   chasing: false,
+  warning: false,
   attackTimer: 0,
   attacking: false
 };
@@ -143,7 +144,9 @@ function resetGame() {
   caveDragon.vy = 0;
   caveDragon.facing = -1;
   caveDragon.chasing = false;
+  caveDragon.warning = false;
   caveDragon.attacking = false;
+  caveDragon.warning = false;
   caveDragon.attackTimer = 0;
   escapeTrails.length = 0;
   updateMissionText();
@@ -329,6 +332,23 @@ function drawSleepingDragon() {
 
   ctx.save();
   ctx.translate(x, y);
+
+  if (caveDragon.warning) {
+    ctx.save();
+    ctx.globalAlpha = 0.24 + Math.sin(performance.now() * 0.008) * 0.08;
+    ctx.strokeStyle = "#eeb75e";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([18, 12]);
+    ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+    ctx.restore();
+
+    ctx.save();
+    ctx.fillStyle = "rgba(126, 88, 38, 0.82)";
+    ctx.font = "bold 15px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("WARNING - DRAGON WAKING", canvas.width / 2, 32);
+    ctx.restore();
+  }
 
   if (caveDragon.chasing) {
     ctx.strokeStyle = "rgba(255, 87, 61, 0.38)";
@@ -981,6 +1001,7 @@ function updateCaveDragon(deltaSeconds) {
     caveDragon.x = caveDragon.homeX;
     caveDragon.y = caveDragon.homeY;
     caveDragon.chasing = false;
+    caveDragon.warning = false;
     caveDragon.attacking = false;
     return;
   }
@@ -1002,10 +1023,16 @@ function updateCaveDragon(deltaSeconds) {
   caveDragon.chasing =
     collectedCrystals > 0 &&
     distance < caveDragon.chaseDistance;
+  caveDragon.warning =
+    collectedCrystals > 0 &&
+    distance >= caveDragon.chaseDistance &&
+    distance < caveDragon.wakeDistance;
 
   if (caveDragon.chasing) {
     const length = Math.max(distance, 1);
-    const chaseSpeed = distance < 110 ? 58 : 92;
+    const chaseSpeed = distance < 110
+      ? (selectedLevel === 1 ? 42 : 58)
+      : (selectedLevel === 1 ? 68 : 92);
     caveDragon.vx += (dx / length * chaseSpeed - caveDragon.vx) * Math.min(1, deltaSeconds * 2.8);
     caveDragon.vy += (dy / length * chaseSpeed - caveDragon.vy) * Math.min(1, deltaSeconds * 2.8);
     caveDragon.facing = dx < 0 ? 1 : -1;
@@ -1055,9 +1082,10 @@ function update(deltaSeconds) {
   if (vertical === 0) player.vy *= Math.exp(-player.friction * deltaSeconds);
 
   const speed = Math.hypot(player.vx, player.vy);
-  if (speed > player.maxSpeed) {
-    player.vx = player.vx / speed * player.maxSpeed;
-    player.vy = player.vy / speed * player.maxSpeed;
+  const effectiveMaxSpeed = selectedLevel === 1 ? 250 : player.maxSpeed;
+  if (speed > effectiveMaxSpeed) {
+    player.vx = player.vx / speed * effectiveMaxSpeed;
+    player.vy = player.vy / speed * effectiveMaxSpeed;
   }
 
   if (Math.abs(player.vx) < 0.5 && horizontal === 0) player.vx = 0;
@@ -1077,11 +1105,12 @@ function update(deltaSeconds) {
   resolveDragonCollision(previousX, previousY);
 
   crystals = crystals.filter((crystal) => {
+    const collectionPadding = selectedLevel === 1 ? 12 : 0;
     const hit = {
-      x: crystal.x - crystal.size,
-      y: crystal.y - crystal.size,
-      width: crystal.size * 2,
-      height: crystal.size * 2
+      x: crystal.x - crystal.size - collectionPadding,
+      y: crystal.y - crystal.size - collectionPadding,
+      width: crystal.size * 2 + collectionPadding * 2,
+      height: crystal.size * 2 + collectionPadding * 2
     };
     if (overlaps(player, hit)) {
       score += 10;
@@ -1202,6 +1231,8 @@ function updateMissionText() {
     const required = levels[0].crystals;
     if (caveDragon.chasing) {
       missionText.textContent = "DANGER: Dragon is chasing!";
+    } else if (caveDragon.warning) {
+      missionText.textContent = "WARNING: Dragon is approaching!";
     } else if (crystals.length > 0) {
       missionText.textContent = `Mission: Collect crystals ${collectedCrystals}/${required}`;
     } else {
