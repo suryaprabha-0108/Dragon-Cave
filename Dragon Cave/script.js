@@ -167,6 +167,90 @@ function drawCave() {
   }
 }
 
+function drawSleepingDragon() {
+  const x = 640;
+  const y = 374;
+  const breath = Math.sin(performance.now() * 0.0022) * 2.2;
+
+  ctx.save();
+  ctx.translate(x, y);
+
+  ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+  ctx.beginPath();
+  ctx.ellipse(0, 48, 96, 16, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.shadowColor = "#9a4038";
+  ctx.shadowBlur = 10;
+
+  ctx.fillStyle = "#742d2d";
+  ctx.beginPath();
+  ctx.moveTo(-75, 39);
+  ctx.quadraticCurveTo(-60, -18 - breath, -8, -10 - breath);
+  ctx.quadraticCurveTo(34, -5 - breath, 67, 24);
+  ctx.quadraticCurveTo(80, 45, 52, 48);
+  ctx.quadraticCurveTo(-12, 52, -75, 39);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#b54d3e";
+  ctx.beginPath();
+  ctx.moveTo(-8, -8 - breath);
+  ctx.quadraticCurveTo(12, -28 - breath, 42, -14 - breath);
+  ctx.quadraticCurveTo(70, -2 - breath, 74, 24);
+  ctx.quadraticCurveTo(48, 40, 25, 19);
+  ctx.quadraticCurveTo(8, 4 - breath, -8, -8 - breath);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#d06b4d";
+  ctx.beginPath();
+  ctx.moveTo(50, -12 - breath);
+  ctx.lineTo(68, -25 - breath);
+  ctx.lineTo(72, 2 - breath);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#6e2928";
+  ctx.beginPath();
+  ctx.moveTo(66, 26);
+  ctx.quadraticCurveTo(94, 13, 104, 33);
+  ctx.quadraticCurveTo(80, 38, 66, 32);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#7a2422";
+  ctx.beginPath();
+  ctx.moveTo(4, 8 - breath);
+  ctx.lineTo(17, -15 - breath);
+  ctx.lineTo(31, 10 - breath);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#32191b";
+  ctx.beginPath();
+  ctx.ellipse(61, 13 - breath, 9, 4, 0, 0, Math.PI);
+  ctx.fill();
+
+  ctx.strokeStyle = "#f1bb72";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(71, 23);
+  ctx.quadraticCurveTo(76, 27, 81, 21);
+  ctx.stroke();
+
+  ctx.strokeStyle = "rgba(194, 222, 226, 0.75)";
+  ctx.lineWidth = 1.5;
+  ctx.fillStyle = "rgba(194, 222, 226, 0.7)";
+  ctx.font = "bold 15px Georgia";
+  ctx.fillText("Z", 87, -22 - breath);
+  ctx.font = "bold 11px Georgia";
+  ctx.fillText("z", 101, -33 - breath);
+
+  ctx.restore();
+}
+
 function drawCrystal(crystal) {
   ctx.save();
   ctx.translate(crystal.x, crystal.y);
@@ -396,6 +480,7 @@ function update(deltaSeconds) {
 
 function draw() {
   drawCave();
+  drawSleepingDragon();
   crystals.forEach(drawCrystal);
   rocks.forEach(drawRock);
   drawDragon();
