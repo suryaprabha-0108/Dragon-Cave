@@ -74,73 +74,84 @@ function resetGame() {
 
 function drawCave() {
   const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  gradient.addColorStop(0, "#0e0b14");
-  gradient.addColorStop(0.48, "#21172a");
-  gradient.addColorStop(1, "#100c12");
+  gradient.addColorStop(0, "#090810");
+  gradient.addColorStop(0.18, "#191220");
+  gradient.addColorStop(0.58, "#211729");
+  gradient.addColorStop(1, "#0d0a10");
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  const cavernGlow = ctx.createRadialGradient(400, 265, 20, 400, 265, 330);
-  cavernGlow.addColorStop(0, "rgba(117, 77, 132, 0.22)");
-  cavernGlow.addColorStop(0.55, "rgba(69, 43, 82, 0.08)");
+  const cavernGlow = ctx.createRadialGradient(400, 250, 20, 400, 250, 360);
+  cavernGlow.addColorStop(0, "rgba(145, 91, 151, 0.24)");
+  cavernGlow.addColorStop(0.48, "rgba(88, 54, 103, 0.12)");
+  cavernGlow.addColorStop(0.75, "rgba(30, 20, 38, 0.08)");
   cavernGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
   ctx.fillStyle = cavernGlow;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  ctx.fillStyle = "rgba(4, 3, 7, 0.9)";
+  ctx.fillStyle = "#050407";
   ctx.beginPath();
   ctx.moveTo(0, 0);
-  ctx.lineTo(0, 132);
-  ctx.lineTo(48, 72);
-  ctx.lineTo(92, 118);
-  ctx.lineTo(145, 62);
-  ctx.lineTo(205, 132);
-  ctx.lineTo(272, 54);
-  ctx.lineTo(338, 116);
-  ctx.lineTo(405, 48);
-  ctx.lineTo(470, 128);
-  ctx.lineTo(532, 58);
-  ctx.lineTo(600, 122);
-  ctx.lineTo(675, 52);
-  ctx.lineTo(735, 112);
-  ctx.lineTo(800, 68);
+  ctx.lineTo(0, 144);
+  ctx.bezierCurveTo(28, 118, 45, 76, 84, 98);
+  ctx.bezierCurveTo(120, 118, 128, 75, 170, 66);
+  ctx.bezierCurveTo(208, 58, 230, 126, 264, 93);
+  ctx.bezierCurveTo(298, 62, 335, 118, 372, 68);
+  ctx.bezierCurveTo(410, 20, 458, 126, 496, 82);
+  ctx.bezierCurveTo(536, 38, 580, 118, 620, 72);
+  ctx.bezierCurveTo(662, 30, 715, 108, 748, 68);
+  ctx.bezierCurveTo(770, 42, 786, 52, 800, 82);
   ctx.lineTo(800, 0);
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = "#09070c";
+  ctx.fillStyle = "#08060a";
   ctx.beginPath();
   ctx.moveTo(0, 500);
-  ctx.lineTo(0, 446);
-  ctx.lineTo(65, 468);
-  ctx.lineTo(125, 432);
-  ctx.lineTo(198, 474);
-  ctx.lineTo(274, 436);
-  ctx.lineTo(355, 478);
-  ctx.lineTo(444, 430);
-  ctx.lineTo(532, 470);
-  ctx.lineTo(620, 438);
-  ctx.lineTo(706, 476);
-  ctx.lineTo(800, 444);
+  ctx.lineTo(0, 458);
+  ctx.bezierCurveTo(42, 438, 84, 470, 128, 446);
+  ctx.bezierCurveTo(174, 422, 218, 472, 264, 450);
+  ctx.bezierCurveTo(318, 424, 360, 478, 416, 444);
+  ctx.bezierCurveTo(468, 412, 524, 468, 578, 442);
+  ctx.bezierCurveTo(632, 416, 680, 474, 732, 438);
+  ctx.bezierCurveTo(764, 416, 786, 432, 800, 448);
   ctx.lineTo(800, 500);
   ctx.closePath();
   ctx.fill();
 
   const stalactites = [
-    [38, 84, 18], [94, 66, 28], [180, 104, 21], [252, 72, 34],
-    [365, 82, 24], [438, 64, 38], [548, 92, 20], [632, 74, 31],
-    [710, 88, 22], [770, 62, 29]
+    [38, 112, 18], [94, 92, 28], [180, 118, 21], [252, 96, 34],
+    [365, 108, 24], [438, 88, 38], [548, 116, 20], [632, 104, 31],
+    [710, 126, 22], [770, 94, 29]
   ];
   stalactites.forEach(([x, tipY, width]) => {
-    ctx.fillStyle = "#17121e";
+    const rockGradient = ctx.createLinearGradient(x - width, 0, x + width, 0);
+    rockGradient.addColorStop(0, "#14101a");
+    rockGradient.addColorStop(0.55, "#2a2231");
+    rockGradient.addColorStop(1, "#0c0a10");
+    ctx.fillStyle = rockGradient;
     ctx.beginPath();
     ctx.moveTo(x - width, 0);
     ctx.lineTo(x + width, 0);
+    ctx.lineTo(x + width * 0.35, tipY - 18);
     ctx.lineTo(x, tipY);
+    ctx.lineTo(x - width * 0.38, tipY - 20);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = "rgba(137, 108, 151, 0.25)";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(155, 128, 168, 0.16)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  });
+
+  ctx.strokeStyle = "rgba(130, 104, 143, 0.11)";
+  ctx.lineWidth = 1;
+  [[82, 138, 110, 188], [314, 126, 292, 204], [622, 150, 650, 224],
+   [162, 280, 145, 330], [520, 220, 548, 302], [718, 196, 700, 260],
+   [390, 354, 418, 412], [76, 360, 98, 414]].forEach(([x1, y1, x2, y2]) => {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo((x1 + x2) / 2, (y1 + y2) / 2 - 10);
+    ctx.lineTo(x2, y2);
     ctx.stroke();
   });
 
@@ -199,6 +210,38 @@ function drawSleepingDragon() {
   ctx.quadraticCurveTo(-12, 52, -75, 39);
   ctx.closePath();
   ctx.fill();
+
+  ctx.fillStyle = "#5a2021";
+  ctx.beginPath();
+  ctx.moveTo(-54, 26);
+  ctx.quadraticCurveTo(-28, 44, 16, 42);
+  ctx.quadraticCurveTo(40, 40, 54, 28);
+  ctx.quadraticCurveTo(15, 37, -54, 26);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = "rgba(225, 128, 82, 0.42)";
+  ctx.lineWidth = 1.5;
+  [-42, -25, -8, 9, 26].forEach((scaleX, index) => {
+    ctx.beginPath();
+    ctx.arc(scaleX, 31 + (index % 2) * 4, 5, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+  });
+
+  ctx.fillStyle = "#48201f";
+  ctx.beginPath();
+  ctx.moveTo(-28, 17 - breath);
+  ctx.quadraticCurveTo(-55, 2 - breath, -63, 25);
+  ctx.quadraticCurveTo(-44, 34, -26, 25);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = "rgba(172, 91, 69, 0.7)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-48, 10 - breath);
+  ctx.quadraticCurveTo(-62, 18 - breath, -55, 29);
+  ctx.stroke();
 
   ctx.shadowBlur = 0;
   ctx.fillStyle = "#b54d3e";
@@ -261,19 +304,21 @@ function drawSleepingDragon() {
 function drawCrystal(crystal) {
   ctx.save();
   ctx.translate(crystal.x, crystal.y);
-  const pulse = 14 + Math.sin(performance.now() * 0.004 + crystal.x) * 3;
+  const pulse = 18 + Math.sin(performance.now() * 0.004 + crystal.x) * 4;
   ctx.shadowColor = "#65edff";
   ctx.shadowBlur = pulse;
 
-  ctx.fillStyle = "rgba(90, 218, 241, 0.16)";
+  ctx.fillStyle = "rgba(90, 218, 241, 0.12)";
   ctx.beginPath();
-  ctx.arc(0, 0, crystal.size * 1.9, 0, Math.PI * 2);
+  ctx.arc(0, 0, crystal.size * 2.2, 0, Math.PI * 2);
   ctx.fill();
 
-  const crystalGradient = ctx.createLinearGradient(-8, -12, 8, 14);
-  crystalGradient.addColorStop(0, "#d1fbff");
-  crystalGradient.addColorStop(0.38, "#78ddec");
-  crystalGradient.addColorStop(1, "#387b9a");
+  const crystalGradient = ctx.createLinearGradient(-9, -14, 9, 14);
+  crystalGradient.addColorStop(0, "#eaffff");
+  crystalGradient.addColorStop(0.22, "#a5eff6");
+  crystalGradient.addColorStop(0.48, "#54bcd2");
+  crystalGradient.addColorStop(0.75, "#2a7d9d");
+  crystalGradient.addColorStop(1, "#173e62");
   ctx.fillStyle = crystalGradient;
   ctx.strokeStyle = "#baf8ff";
   ctx.lineWidth = 1;
@@ -411,62 +456,109 @@ function drawDragon() {
   ctx.scale(player.facing, 1);
 
   const speed = Math.hypot(player.vx, player.vy);
-  const wingFlap = Math.sin(player.wingPhase) * 5;
+  const wingFlap = Math.sin(player.wingPhase) * (5 + Math.min(speed * 0.018, 5));
   const tilt = Math.max(-0.12, Math.min(0.12, player.vy / player.maxSpeed * 0.28));
   ctx.translate(player.facing === 1 ? 27 : -27, 19);
   ctx.rotate(tilt * player.facing);
   ctx.translate(player.facing === 1 ? -27 : 27, -19);
 
+  ctx.fillStyle = "rgba(0, 0, 0, 0.48)";
+  ctx.beginPath();
+  ctx.ellipse(22, 38, 28, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
   ctx.shadowColor = "#f14b35";
   ctx.shadowBlur = 10 + speed * 0.025;
 
-  ctx.fillStyle = "#7b2a27";
+  ctx.fillStyle = "#63221f";
   ctx.beginPath();
-  ctx.moveTo(12, 23);
-  ctx.quadraticCurveTo(-8, 34 + wingFlap, -18, 18);
-  ctx.quadraticCurveTo(-3, 16, 14, 20);
+  ctx.moveTo(13, 22);
+  ctx.quadraticCurveTo(-12, 33 + wingFlap, -23, 12);
+  ctx.quadraticCurveTo(-10, 2 - wingFlap, 10, 12);
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = "#c84c35";
+  ctx.strokeStyle = "#a94a3a";
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(6, 18);
-  ctx.quadraticCurveTo(-8, 3 - wingFlap, 17, 7);
-  ctx.quadraticCurveTo(10, 13, 17, 19);
+  ctx.moveTo(7, 17);
+  ctx.quadraticCurveTo(-7, 20 + wingFlap, -17, 13);
+  ctx.stroke();
+
+  const bodyGradient = ctx.createLinearGradient(0, 8, 40, 34);
+  bodyGradient.addColorStop(0, "#da6a45");
+  bodyGradient.addColorStop(0.42, "#b83d32");
+  bodyGradient.addColorStop(1, "#762629");
+  ctx.fillStyle = bodyGradient;
+  ctx.beginPath();
+  ctx.moveTo(-2, 19);
+  ctx.quadraticCurveTo(5, 4, 25, 5);
+  ctx.quadraticCurveTo(47, 7, 49, 23);
+  ctx.quadraticCurveTo(44, 37, 18, 35);
+  ctx.quadraticCurveTo(-1, 33, -2, 19);
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = "#a93a2f";
+  ctx.fillStyle = "#cf573b";
   ctx.beginPath();
-  ctx.ellipse(22, 20, 25, 17, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = "#d76243";
-  ctx.beginPath();
-  ctx.moveTo(42, 10);
-  ctx.lineTo(54, 3);
-  ctx.lineTo(52, 18);
+  ctx.moveTo(39, 8);
+  ctx.quadraticCurveTo(54, 3, 58, 12);
+  ctx.quadraticCurveTo(59, 22, 48, 24);
+  ctx.quadraticCurveTo(42, 20, 39, 8);
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = "#e0a94c";
+  ctx.fillStyle = "#e79a52";
   ctx.beginPath();
   ctx.moveTo(12, 8);
-  ctx.lineTo(22, -6);
+  ctx.lineTo(20, -10);
   ctx.lineTo(29, 8);
+  ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = "#7a251f";
+  ctx.fillStyle = "#efb66a";
   ctx.beginPath();
-  ctx.moveTo(5, 28);
-  ctx.lineTo(-12, 38);
-  ctx.lineTo(8, 20);
+  ctx.moveTo(20, 12);
+  ctx.lineTo(27, -4);
+  ctx.lineTo(33, 14);
+  ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = "#f5cf67";
+  ctx.fillStyle = "#8d3328";
   ctx.beginPath();
-  ctx.arc(45, 12, 2.5, 0, Math.PI * 2);
+  ctx.moveTo(9, 31);
+  ctx.quadraticCurveTo(2, 42, -13, 44);
+  ctx.quadraticCurveTo(-6, 34, 5, 26);
+  ctx.closePath();
   ctx.fill();
+
+  ctx.strokeStyle = "#6d211e";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(17, 34);
+  ctx.quadraticCurveTo(13, 43, 20, 47);
+  ctx.moveTo(37, 33);
+  ctx.quadraticCurveTo(34, 42, 41, 46);
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffd66f";
+  ctx.shadowColor = "#ffb84a";
+  ctx.shadowBlur = 8;
+  ctx.beginPath();
+  ctx.arc(48, 13, 2.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#3b1112";
+  ctx.beginPath();
+  ctx.arc(49, 13, 1, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = "rgba(255, 178, 106, 0.55)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(54, 20);
+  ctx.quadraticCurveTo(47, 24, 39, 21);
+  ctx.stroke();
 
   ctx.restore();
 }
