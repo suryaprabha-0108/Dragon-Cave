@@ -11,6 +11,8 @@ const settingsMenu = document.getElementById("settingsMenu");
 const pauseMenu = document.getElementById("pauseMenu");
 const exitMenu = document.getElementById("exitMenu");
 const victoryScreen = document.getElementById("victoryScreen");
+const level3VictoryScreen = document.getElementById("level3VictoryScreen");
+const gameOverScreen = document.getElementById("gameOverScreen");
 const levelGrid = document.getElementById("levelGrid");
 
 const keys = new Set();
@@ -1747,6 +1749,17 @@ function completeLevel() {
     return;
   }
 
+  if (selectedLevel === 3) {
+    startScreen.classList.add("hidden");
+    document.getElementById("level3VictoryScore").textContent =
+      `Score: ${score}  |  Crystals: ${collectedCrystals}/${levels[2].crystals}`;
+    document.getElementById("level3VictoryUnlock").textContent =
+      savedProgress.unlocked >= 4 ? "Level 4 unlocked" : "Level 4 unlocked";
+    level3VictoryScreen.classList.remove("hidden");
+    missionText.textContent = "Level 3 complete";
+    return;
+  }
+
   startScreen.classList.remove("hidden");
   startScreen.querySelector("h2").textContent = "Level Complete!";
   startScreen.querySelector("p").textContent = `${levels[selectedLevel - 1].name} cleared - Score: ${score}`;
@@ -1755,6 +1768,13 @@ function completeLevel() {
 
 function endGame() {
   running = false;
+  if (selectedLevel === 3) {
+    startScreen.classList.add("hidden");
+    document.getElementById("gameOverScore").textContent = `Score: ${score}`;
+    gameOverScreen.classList.remove("hidden");
+    missionText.textContent = "Game Over";
+    return;
+  }
   startScreen.classList.remove("hidden");
   startScreen.querySelector("h2").textContent = "Game Over";
   startScreen.querySelector("p").textContent = `The dragon caught you - Score: ${score}`;
@@ -1790,7 +1810,16 @@ window.addEventListener("keyup", (event) => {
 });
 
 function hideMenuPanels() {
-  [mainMenu, levelsMenu, settingsMenu, pauseMenu, exitMenu, victoryScreen].forEach((panel) => panel.classList.add("hidden"));
+  [
+    mainMenu,
+    levelsMenu,
+    settingsMenu,
+    pauseMenu,
+    exitMenu,
+    victoryScreen,
+    level3VictoryScreen,
+    gameOverScreen
+  ].forEach((panel) => panel.classList.add("hidden"));
 }
 
 function updateLevelGrid() {
@@ -1873,6 +1902,24 @@ document.getElementById("pauseSettingsButton").addEventListener("click", () => {
 });
 document.getElementById("resumeButton").addEventListener("click", resumeGame);
 document.getElementById("victoryNextButton").addEventListener("click", () => startLevel(2));
+document.getElementById("level3NextButton").addEventListener("click", () => startLevel(4));
+document.getElementById("gameOverRetryButton").addEventListener("click", () => startLevel(selectedLevel));
+document.getElementById("level3VictoryMenuButton").addEventListener("click", () => {
+  level3VictoryScreen.classList.add("hidden");
+  mainMenu.classList.remove("hidden");
+  running = false;
+  paused = false;
+  resetGame();
+  draw();
+});
+document.getElementById("gameOverMenuButton").addEventListener("click", () => {
+  gameOverScreen.classList.add("hidden");
+  mainMenu.classList.remove("hidden");
+  running = false;
+  paused = false;
+  resetGame();
+  draw();
+});
 document.getElementById("victoryMenuButton").addEventListener("click", () => {
   victoryScreen.classList.add("hidden");
   mainMenu.classList.remove("hidden");

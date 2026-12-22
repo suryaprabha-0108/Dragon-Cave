@@ -238,6 +238,19 @@ canvas {
   font-size: 0.82rem;
 }
 
+.game-over-overlay {
+  background:
+    radial-gradient(circle at 50% 38%, rgba(142, 47, 43, 0.42), transparent 16rem),
+    linear-gradient(135deg, rgba(10, 7, 9, 0.96), rgba(42, 20, 25, 0.94));
+}
+
+.game-over-overlay h2 {
+  margin: 12px 0 16px;
+  background: linear-gradient(#ffd3b3, #c86a55 65%, #75312d);
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+
 .menu-best {
   margin: 16px 0 0;
   color: #9d927e;
