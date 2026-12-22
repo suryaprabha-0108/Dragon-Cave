@@ -34,6 +34,8 @@ let rocks = [];
 let movingObstacles = [];
 let movingForestTrees = [];
 let forestTraps = [];
+let lavaPools = [];
+let fireTraps = [];
 let score = 0;
 let health = 3;
 let running = false;
@@ -179,6 +181,22 @@ function createLevelCrystals() {
       { x: 175, y: 430, size: 14, hidden: false }
     ];
   }
+  if (selectedLevel === 4) {
+    return [
+      { x: 120, y: 150, size: 15 },
+      { x: 220, y: 105, size: 15 },
+      { x: 330, y: 210, size: 15 },
+      { x: 410, y: 115, size: 15 },
+      { x: 520, y: 180, size: 15 },
+      { x: 620, y: 105, size: 15 },
+      { x: 710, y: 220, size: 15 },
+      { x: 680, y: 420, size: 15 },
+      { x: 550, y: 390, size: 15 },
+      { x: 420, y: 455, size: 15 },
+      { x: 270, y: 390, size: 15 },
+      { x: 150, y: 330, size: 15 }
+    ];
+  }
   return Array.from({ length: count }, () => ({ ...randomPoint(30), size: 13 }));
 }
 
@@ -215,6 +233,14 @@ function resetGame() {
       { type: "spikes", x: 530, y: 105, width: 88, height: 34 },
       { type: "spikes", x: 360, y: 455, width: 112, height: 34 }
     ];
+  } else if (selectedLevel === 4) {
+    fixedObstacles = [
+      { type: "boulder", x: 275, y: 170, radius: 36 },
+      { type: "boulder", x: 470, y: 300, radius: 42 },
+      { type: "boulder", x: 650, y: 150, radius: 34 },
+      { type: "spikes", x: 150, y: 420, width: 100, height: 38 },
+      { type: "spikes", x: 520, y: 430, width: 112, height: 38 }
+    ];
   } else {
     fixedObstacles = [
       { type: "boulder", x: 270, y: 185, radius: 34 },
@@ -239,7 +265,13 @@ function resetGame() {
           { type: "boulder", axis: "y", baseX: 510, baseY: 250, range: 70, speed: 0.92, radius: 22, phase: 1.8 },
           { type: "saw", axis: "x", baseX: 580, baseY: 420, range: 82, speed: 1.28, radius: 15, phase: 2.6 }
         ]
-      : [];
+      : selectedLevel === 4
+        ? [
+            { type: "saw", axis: "x", baseX: 330, baseY: 280, range: 105, speed: 1.32, radius: 19, phase: 0.2 },
+            { type: "boulder", axis: "y", baseX: 540, baseY: 330, range: 82, speed: 0.98, radius: 25, phase: 1.5 },
+            { type: "saw", axis: "x", baseX: 650, baseY: 410, range: 72, speed: 1.48, radius: 17, phase: 2.4 }
+          ]
+        : [];
   movingForestTrees = selectedLevel === 3
     ? [
         { axis: "x", baseX: 300, baseY: 92, range: 55, speed: 0.42, radius: 24, phase: 0.2 },
@@ -251,6 +283,20 @@ function resetGame() {
         { x: 205, y: 300, width: 64, height: 30, cooldown: 0 },
         { x: 390, y: 390, width: 72, height: 30, cooldown: 0 },
         { x: 650, y: 290, width: 58, height: 28, cooldown: 0 }
+      ]
+    : [];
+  lavaPools = selectedLevel === 4
+    ? [
+        { x: 205, y: 250, width: 150, height: 42, phase: 0.2 },
+        { x: 385, y: 205, width: 120, height: 36, phase: 1.1 },
+        { x: 580, y: 315, width: 160, height: 46, phase: 2.3 }
+      ]
+    : [];
+  fireTraps = selectedLevel === 4
+    ? [
+        { x: 180, y: 365, width: 72, height: 34, phase: 0.4 },
+        { x: 420, y: 385, width: 74, height: 34, phase: 1.7 },
+        { x: 700, y: 345, width: 68, height: 32, phase: 2.8 }
       ]
     : [];
   rockContactCooldown = 0;
@@ -332,7 +378,12 @@ function stopMusic() {
 
 function drawCave() {
   const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  if (selectedLevel === 3) {
+  if (selectedLevel === 4) {
+    gradient.addColorStop(0, "#160907");
+    gradient.addColorStop(0.18, "#30110b");
+    gradient.addColorStop(0.58, "#4a1910");
+    gradient.addColorStop(1, "#160807");
+  } else if (selectedLevel === 3) {
     gradient.addColorStop(0, "#050c0a");
     gradient.addColorStop(0.18, "#0c1a13");
     gradient.addColorStop(0.58, "#183124");
@@ -931,6 +982,75 @@ function drawForestTraps() {
   });
 }
 
+function drawLavaPools() {
+  if (selectedLevel !== 4) return;
+  lavaPools.forEach((pool) => {
+    ctx.save();
+    ctx.translate(pool.x, pool.y);
+    const pulse = Math.sin(performance.now() * 0.003 + pool.phase);
+    ctx.shadowColor = "#ff5a22";
+    ctx.shadowBlur = 18;
+    const lava = ctx.createLinearGradient(0, 0, pool.width, pool.height);
+    lava.addColorStop(0, "#751909");
+    lava.addColorStop(0.35, "#dc3f12");
+    lava.addColorStop(0.65, "#ff7a1a");
+    lava.addColorStop(1, "#7e1b09");
+    ctx.fillStyle = lava;
+    ctx.beginPath();
+    ctx.moveTo(0, pool.height * 0.68);
+    ctx.bezierCurveTo(pool.width * 0.12, pool.height * (0.15 + pulse * 0.04), pool.width * 0.27, pool.height * 0.92, pool.width * 0.43, pool.height * 0.48);
+    ctx.bezierCurveTo(pool.width * 0.58, pool.height * 0.08, pool.width * 0.78, pool.height * 0.82, pool.width, pool.height * 0.42);
+    ctx.lineTo(pool.width, pool.height);
+    ctx.lineTo(0, pool.height);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(255, 198, 78, 0.72)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(pool.width * 0.12, pool.height * 0.52);
+    ctx.bezierCurveTo(pool.width * 0.35, pool.height * (0.2 + pulse * 0.06), pool.width * 0.62, pool.height * 0.8, pool.width * 0.88, pool.height * 0.45);
+    ctx.stroke();
+    ctx.restore();
+  });
+}
+
+function drawFireTraps() {
+  if (selectedLevel !== 4) return;
+  fireTraps.forEach((trap) => {
+    const active = Math.sin(performance.now() * 0.0045 + trap.phase) > -0.15;
+    ctx.save();
+    ctx.translate(trap.x, trap.y);
+    ctx.fillStyle = "rgba(69, 43, 36, 0.82)";
+    ctx.fillRect(0, trap.height - 8, trap.width, 8);
+
+    if (active) {
+      ctx.shadowColor = "#ff4d18";
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = "#d83b12";
+      ctx.beginPath();
+      ctx.moveTo(0, trap.height);
+      ctx.quadraticCurveTo(trap.width * 0.12, trap.height * 0.15, trap.width * 0.22, trap.height);
+      ctx.quadraticCurveTo(trap.width * 0.38, trap.height * 0.05, trap.width * 0.48, trap.height);
+      ctx.quadraticCurveTo(trap.width * 0.62, -trap.height * 0.12, trap.width * 0.72, trap.height);
+      ctx.quadraticCurveTo(trap.width * 0.86, trap.height * 0.18, trap.width, trap.height);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#ffd267";
+      ctx.beginPath();
+      ctx.moveTo(trap.width * 0.25, trap.height);
+      ctx.quadraticCurveTo(trap.width * 0.42, trap.height * 0.35, trap.width * 0.52, trap.height);
+      ctx.quadraticCurveTo(trap.width * 0.68, trap.height * 0.28, trap.width * 0.78, trap.height);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.fillStyle = "#60402f";
+      ctx.fillRect(trap.width * 0.2, trap.height - 4, trap.width * 0.6, 4);
+    }
+    ctx.restore();
+  });
+}
+
 function drawMovingForestTrees() {
   if (selectedLevel !== 3) return;
   movingForestTrees.forEach((tree) => {
@@ -969,7 +1089,7 @@ function drawMovingForestTrees() {
 }
 
 function drawMovingObstacles() {
-  if (selectedLevel !== 2 && selectedLevel !== 3) return;
+  if (selectedLevel !== 2 && selectedLevel !== 3 && selectedLevel !== 4) return;
   movingObstacles.forEach((obstacle) => {
     const position = getMovingObstaclePosition(obstacle);
     ctx.save();
@@ -1289,7 +1409,7 @@ function resolveFixedObstacles(previousX, previousY) {
 }
 
 function resolveMovingObstacleCollisions(previousX, previousY) {
-  if (selectedLevel !== 2 && selectedLevel !== 3) return;
+  if (selectedLevel !== 2 && selectedLevel !== 3 && selectedLevel !== 4) return;
 
   movingObstacles.forEach((obstacle) => {
     const position = getMovingObstaclePosition(obstacle);
@@ -1309,6 +1429,44 @@ function resolveMovingObstacleCollisions(previousX, previousY) {
       if (health <= 0) endGame();
     }
   });
+}
+
+function resolveLavaHazards(previousX, previousY) {
+  if (selectedLevel !== 4) return;
+  const playerBox = {
+    x: player.x + 8,
+    y: player.y + 8,
+    width: player.width - 16,
+    height: player.height - 16
+  };
+
+  const inLava = lavaPools.some((pool) =>
+    playerBox.x < pool.x + pool.width &&
+    playerBox.x + playerBox.width > pool.x &&
+    playerBox.y < pool.y + pool.height &&
+    playerBox.y + playerBox.height > pool.y
+  );
+
+  const inFire = fireTraps.some((trap) => {
+    const active = Math.sin(performance.now() * 0.0045 + trap.phase) > -0.15;
+    return active &&
+      playerBox.x < trap.x + trap.width &&
+      playerBox.x + playerBox.width > trap.x &&
+      playerBox.y < trap.y + trap.height &&
+      playerBox.y + playerBox.height > trap.y;
+  });
+
+  if ((inLava || inFire) && rockContactCooldown === 0) {
+    health -= 1;
+    healthElement.textContent = Math.max(0, health);
+    playDamageSound();
+    rockContactCooldown = 105;
+    player.x = previousX;
+    player.y = previousY;
+    player.vx *= -0.45;
+    player.vy *= -0.45;
+    if (health <= 0) endGame();
+  }
 }
 
 function resolveForestHazards(previousX, previousY) {
@@ -1410,7 +1568,7 @@ function resolveDragonCollision(previousX, previousY) {
 }
 
 function updateCaveDragon(deltaSeconds) {
-  if (selectedLevel < 1 || selectedLevel > 3) {
+  if (selectedLevel < 1 || selectedLevel > 4) {
     caveDragon.x = caveDragon.homeX;
     caveDragon.y = caveDragon.homeY;
     caveDragon.chasing = false;
@@ -1537,6 +1695,7 @@ function update(deltaSeconds) {
   resolveFixedObstacles(previousX, previousY);
   resolveMovingObstacleCollisions(previousX, previousY);
   resolveForestHazards(previousX, previousY);
+  resolveLavaHazards(previousX, previousY);
   resolveDragonCollision(previousX, previousY);
 
   crystals = crystals.filter((crystal) => {
@@ -1642,6 +1801,8 @@ function draw() {
   drawCave();
   drawSleepingDragon();
   drawExit();
+  drawLavaPools();
+  drawFireTraps();
   drawFixedObstacles();
   drawMovingObstacles();
   drawMovingForestTrees();
@@ -1669,7 +1830,7 @@ function loop(time) {
 }
 
 function updateMissionText() {
-  if (selectedLevel === 1 || selectedLevel === 3) {
+  if (selectedLevel === 1 || selectedLevel === 3 || selectedLevel === 4) {
     const required = levels[selectedLevel - 1].crystals;
     if (selectedLevel === 3 && crystals.length > 0) {
       if (caveDragon.attacking) {
