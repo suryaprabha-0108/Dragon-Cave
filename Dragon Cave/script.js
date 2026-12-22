@@ -72,7 +72,36 @@ const levels = [
   { name: "Dragon's Heart", objective: 80, crystals: 14, rocks: 12, health: 3 }
 ];
 
-const savedProgress = JSON.parse(localStorage.getItem("dragonCaveProgress") || '{"unlocked":1,"completed":[]}');
+function loadSavedProgress() {
+  let stored = { unlocked: 1, completed: [] };
+  try {
+    stored = JSON.parse(localStorage.getItem("dragonCaveProgress") || '{"unlocked":1,"completed":[]}');
+  } catch (_) {
+    stored = { unlocked: 1, completed: [] };
+  }
+
+  const completed = Array.isArray(stored.completed)
+    ? [...new Set(stored.completed)]
+      .map((level) => Number(level))
+      .filter((level) => Number.isInteger(level) && level >= 1 && level <= 5)
+      .sort((a, b) => a - b)
+    : [];
+
+  let unlocked = 1;
+  for (let level = 1; level < 5; level += 1) {
+    if (!completed.includes(level)) break;
+    unlocked = level + 1;
+  }
+
+  return { unlocked, completed };
+}
+
+function saveProgress() {
+  localStorage.setItem("dragonCaveProgress", JSON.stringify(savedProgress));
+}
+
+const savedProgress = loadSavedProgress();
+saveProgress();
 
 let fixedObstacles = [
   { type: "boulder", x: 270, y: 185, radius: 34 },
@@ -1402,8 +1431,13 @@ function completeLevel() {
   playTone(784, 0.28, "triangle", 0.18, 0.24);
 
   if (!savedProgress.completed.includes(selectedLevel)) savedProgress.completed.push(selectedLevel);
-  if (selectedLevel < 5) savedProgress.unlocked = Math.max(savedProgress.unlocked, selectedLevel + 1);
-  localStorage.setItem("dragonCaveProgress", JSON.stringify(savedProgress));
+  let unlocked = 1;
+  for (let level = 1; level < 5; level += 1) {
+    if (!savedProgress.completed.includes(level)) break;
+    unlocked = level + 1;
+  }
+  savedProgress.unlocked = unlocked;
+  saveProgress();
   updateLevelGrid();
 
   if (selectedLevel === 1) {
@@ -1482,7 +1516,9 @@ function updateLevelGrid() {
     levelGrid.appendChild(card);
   });
   document.getElementById("menuBest").textContent =
-    savedProgress.unlocked >= 5 ? "All levels unlocked" : `Level ${savedProgress.unlocked} unlocked`;
+    savedProgress.unlocked >= 5
+      ? "All levels unlocked"
+      : `Level ${savedProgress.unlocked} unlocked`;
 }
 
 function startLevel(levelNumber) {
